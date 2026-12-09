@@ -73,7 +73,7 @@ prompt = "When does this actually need to be available?"
 id = "knowledge"
 name = "Knowledge"
 question = "What can I learn?"
-covers = "Wikis, runbooks, tickets, source code, chats, file shares, public and archived pages"
+covers = "File shares, wikis, runbooks, tickets, source code, chats, public and archived pages"
 color = { dark = "#b77dff", light = "#7e3fd1" }
 poster = ["restrict", "isolate", "limit-time"]
 [layer.ideas]
@@ -88,13 +88,13 @@ limit-time = "Expire guest access"
 id = "data"
 name = "Data"
 question = "What data can I read, change or export?"
-covers = "Data stores, copies, exports, backups and how long they are kept"
+covers = "File shares, data stores, copies, exports, backups and how long they are kept"
 color = { dark = "#8088ff", light = "#4f55d6" }
 poster = ["eliminate", "restrict", "substitute"]
 [layer.ideas]
 eliminate = "Delete unused data"
 restrict = "Limit bulk exports"
-isolate = "Separate tenants"
+isolate = "Keep backups off file shares"
 choke-points = "Query gateway"
 substitute = "Use synthetic test data"
 limit-time = "Shorten retention"
@@ -145,11 +145,26 @@ substitute = "Browser-only endpoints"
 limit-time = "Expire exceptions"
 
 [[layer]]
+id = "os"
+name = "Operating System"
+question = "What can running code reach on its host?"
+covers = "Kernel interfaces, drivers, optional features, local privileges and credentials in memory"
+color = { dark = "#b8e04a", light = "#6b8f12" }
+poster = ["eliminate", "isolate", "substitute"]
+[layer.ideas]
+eliminate = "Remove optional features"
+restrict = "Close kernel interfaces"
+isolate = "Isolate credential stores"
+choke-points = "One elevation path"
+substitute = "Use minimal OS images"
+limit-time = "Expire local admin rights"
+
+[[layer]]
 id = "identity"
 name = "Identity & Session"
 question = "Who gets access, from where and for how long?"
 covers = "People, machine identities, authentication, authorization, device binding, sessions"
-color = { dark = "#b8e04a", light = "#6b8f12" }
+color = { dark = "#ffcc3d", light = "#b88300" }
 poster = ["eliminate", "substitute", "limit-time"]
 [layer.ideas]
 eliminate = "Remove stale accounts"
@@ -164,7 +179,7 @@ id = "application"
 name = "Application"
 question = "What functions can I use?"
 covers = "URLs, methods, APIs, plugins, features and business processes"
-color = { dark = "#ffcc3d", light = "#b88300" }
+color = { dark = "#ff8d3f", light = "#d0621b" }
 poster = ["restrict", "isolate", "choke-points"]
 [layer.ideas]
 eliminate = "Remove features"
@@ -175,33 +190,18 @@ substitute = "Simplify the interface"
 limit-time = "Enable on demand"
 
 [[layer]]
-id = "service"
-name = "Service"
-question = "Which services are exposed?"
-covers = "Listeners, ports, protocols and the interfaces they bind to"
-color = { dark = "#ff8d3f", light = "#d0621b" }
+id = "network"
+name = "Network & Service"
+question = "What can I reach, and what answers?"
+covers = "Connections in and out, and the listeners, ports and protocols that answer them"
+color = { dark = "#ff5a63", light = "#d02a3a" }
 poster = ["eliminate", "isolate", "choke-points"]
 [layer.ideas]
-eliminate = "Disable daemons"
-restrict = "Limit protocols"
-isolate = "Bind to loopback"
-choke-points = "SSH bastion"
-substitute = "Replace legacy service"
-limit-time = "Start on demand"
-
-[[layer]]
-id = "network"
-name = "Network"
-question = "What can I reach?"
-covers = "Connections between systems, networks and external destinations, inbound and outbound"
-color = { dark = "#ff5a63", light = "#d02a3a" }
-poster = ["isolate", "choke-points", "limit-time"]
-[layer.ideas]
-eliminate = "Remove routes"
+eliminate = "Disable unused services"
 restrict = "Allow selected sources"
 isolate = "Segment networks"
 choke-points = "Egress gateway"
-substitute = "Use private endpoints"
+substitute = "Replace legacy protocols"
 limit-time = "Expire firewall rules"
 
 # ---------------------------------------------------------------------------

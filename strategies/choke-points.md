@@ -56,8 +56,8 @@ From the original starting point, try every known route to the protected systems
 | [Management & Control](../layers/management/README.md) | [PAM gateway](../layers/management/README.md#choke-points) |
 | [Trust & Dependencies](../layers/trust/README.md) | [Package proxy](../layers/trust/README.md#choke-points) |
 | [Execution](../layers/execution/README.md) | [Enforce code admission](../layers/execution/README.md#choke-points) |
+| [Operating System](../layers/os/README.md) | [One elevation path](../layers/os/README.md#choke-points) |
 | [Identity & Session](../layers/identity/README.md) | [Require a shared IdP](../layers/identity/README.md#choke-points) |
 | [Application](../layers/application/README.md) | [Auth proxy](../layers/application/README.md#choke-points) |
-| [Service](../layers/service/README.md) | [SSH bastion](../layers/service/README.md#choke-points) |
-| [Network](../layers/network/README.md) | [Egress gateway](../layers/network/README.md#choke-points) |
+| [Network & Service](../layers/network/README.md) | [Egress gateway](../layers/network/README.md#choke-points) |
 <!-- lasr:end across -->

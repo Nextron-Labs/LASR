@@ -1,6 +1,6 @@
 # Reducing SSH exposure between patch days
 
-[Examples](README.md) · Layer: [Service](../layers/service/README.md) · Strategy: [Choke Points](../strategies/choke-points.md)
+[Examples](README.md) · Layer: [Network & Service](../layers/network/README.md) · Strategy: [Choke Points](../strategies/choke-points.md)
 
 *Working draft. A hypothetical example.*
 
@@ -48,7 +48,7 @@ From the defined network, count the SSH services that answer directly, before an
 | Starting access | A system in the network with direct SSH access today |
 | Required capability | Administrators and automation manage the fleet |
 | Proposed change | SSH only through a hardened jump host; direct SSH from that network blocked |
-| Layer | Service, with Network for the blocking rules |
+| Layer | Network & Service |
 | Strategy | Choke Points |
 | Paths removed | Direct SSH from that network to the fleet |
 | Remaining access and exceptions | The jump host; automation and other networks until moved |

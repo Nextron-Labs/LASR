@@ -47,8 +47,8 @@ From the original starting point, the capability no longer responds: the port is
 | [Management & Control](../layers/management/README.md) | [Remove unused consoles](../layers/management/README.md#eliminate) |
 | [Trust & Dependencies](../layers/trust/README.md) | [Drop integrations](../layers/trust/README.md#eliminate) |
 | [Execution](../layers/execution/README.md) | [Remove interpreters](../layers/execution/README.md#eliminate) |
+| [Operating System](../layers/os/README.md) | [Remove optional features](../layers/os/README.md#eliminate) |
 | [Identity & Session](../layers/identity/README.md) | [Remove stale accounts](../layers/identity/README.md#eliminate) |
 | [Application](../layers/application/README.md) | [Remove features](../layers/application/README.md#eliminate) |
-| [Service](../layers/service/README.md) | [Disable daemons](../layers/service/README.md#eliminate) |
-| [Network](../layers/network/README.md) | [Remove routes](../layers/network/README.md#eliminate) |
+| [Network & Service](../layers/network/README.md) | [Disable unused services](../layers/network/README.md#eliminate) |
 <!-- lasr:end across -->

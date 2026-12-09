@@ -40,8 +40,8 @@ After the window has closed, try again from the original starting point. List th
 | [Management & Control](../layers/management/README.md) | [Just-in-time admin](../layers/management/README.md#limit-time) |
 | [Trust & Dependencies](../layers/trust/README.md) | [Short-lived credentials](../layers/trust/README.md#limit-time) |
 | [Execution](../layers/execution/README.md) | [Expire exceptions](../layers/execution/README.md#limit-time) |
+| [Operating System](../layers/os/README.md) | [Expire local admin rights](../layers/os/README.md#limit-time) |
 | [Identity & Session](../layers/identity/README.md) | [Shorten sessions](../layers/identity/README.md#limit-time) |
 | [Application](../layers/application/README.md) | [Enable on demand](../layers/application/README.md#limit-time) |
-| [Service](../layers/service/README.md) | [Start on demand](../layers/service/README.md#limit-time) |
-| [Network](../layers/network/README.md) | [Expire firewall rules](../layers/network/README.md#limit-time) |
+| [Network & Service](../layers/network/README.md) | [Expire firewall rules](../layers/network/README.md#limit-time) |
 <!-- lasr:end across -->

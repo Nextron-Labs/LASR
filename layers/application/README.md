@@ -7,7 +7,7 @@
 
 > **What functions can I use?**
 
-[Overview](../../README.md) · Above: [Identity & Session](../identity/README.md) · Below: [Service](../service/README.md)
+[Overview](../../README.md) · Above: [Identity & Session](../identity/README.md) · Below: [Network & Service](../network/README.md)
 
 *Working draft. All ideas on this page are illustrations. Whether one helps depends on the system in question.*
 
@@ -19,7 +19,7 @@ Custom applications, old APIs and internal tools used to be safe in practice, be
 
 ## Where it ends
 
-- **Application and Service.** The same web service can stay reachable while individual URLs are blocked by role or source address. Whether the service listens at all is a question for [Service](../service/README.md).
+- **Application and Network & Service.** The same web service can stay reachable while individual URLs are blocked by role or source address. Whether the service listens at all, and who can reach it, is a question for [Network & Service](../network/README.md).
 - **Filtering is not removal.** A web application firewall can filter known attack patterns. The function behind it is still there and still reachable for requests that don't match a pattern.
 - **Application and Identity.** Authentication in front of an application is implemented in [Identity & Session](../identity/README.md). Its effect, fewer functions reachable without signing in, belongs here.
 
@@ -74,4 +74,4 @@ Custom applications, old APIs and internal tools used to be safe in practice, be
 
 ## Related
 
-[Identity & Session](../identity/README.md), [Service](../service/README.md), [Choke Points](../../strategies/choke-points.md).
+[Identity & Session](../identity/README.md), [Network & Service](../network/README.md), [Choke Points](../../strategies/choke-points.md).

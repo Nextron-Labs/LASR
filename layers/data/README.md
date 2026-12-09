@@ -13,7 +13,9 @@
 
 ## What this layer covers
 
-The data itself: databases, object storage, data warehouses, file shares with business records, logs that contain personal data, backups and snapshots, exports, and test or staging copies of production. This layer asks how much of it exists, how many copies there are, how long they are kept and who or what can read, change or export them.
+The data itself: file shares, databases, object storage, data warehouses, logs that contain personal data, backups and snapshots, exports, and test or staging copies of production. This layer asks how much of it exists, how many copies there are, how long they are kept and who or what can read, change or export them.
+
+File shares need particular attention. Exports, database dumps and backups accumulate there, often readable far beyond the team that put them there. A backup of a domain controller on a share contains the password hashes of every domain account.
 
 Data is often what an attacker is after, whether to sell it, to extort the owner or to change it. The amount of data reachable from one starting point largely decides how much damage a compromise can do.
 
@@ -27,6 +29,7 @@ Data is often what an attacker is after, whether to sell it, to extort the owner
 
 - Where do copies of each important data set live: production, replicas, analytics, staging, exports, backups, laptops, vendors?
 - How much is kept, and for what purpose?
+- Which file shares hold backups, exports or database dumps, and who can read them?
 - Which people, applications and service accounts can read in bulk?
 - Which identities can change or delete data, including backups?
 - Which copies have left the controlled environment, for example to test systems or suppliers?
@@ -43,7 +46,7 @@ Data is often what an attacker is after, whether to sell it, to extort the owner
 
 ### Isolate
 
-**Separate tenants.** Keep each customer's or business unit's data in its own tenant, account, schema or encryption key. A compromised credential then reaches one tenant instead of all of them. Keep analytics copies apart from production.
+**Keep backups off file shares.** Backups, database dumps and virtual machine images belong in a backup system that ordinary domain accounts and the operators of production can't read or delete, not on a share. Separate tenants as well: keep each customer's or business unit's data in its own tenant, account, schema or encryption key, so that a compromised credential reaches one tenant instead of all of them. Keep analytics copies apart from production.
 
 ### Choke Points
 
@@ -60,6 +63,7 @@ Data is often what an attacker is after, whether to sell it, to extort the owner
 ## Routes around it
 
 - Backups, snapshots and replicas with broader access than the primary store
+- Dumps and backup copies left on a file share for a migration or a test
 - Logs, analytics and search indexes that contain copies of the data
 - Exports sent by email or attached to tickets
 - Direct database connections that bypass the gateway

@@ -7,7 +7,7 @@
 
 > **Who gets access, from where and for how long?**
 
-[Overview](../../README.md) · Above: [Execution](../execution/README.md) · Below: [Application](../application/README.md)
+[Overview](../../README.md) · Above: [Operating System](../os/README.md) · Below: [Application](../application/README.md)
 
 *Working draft. All ideas on this page are illustrations. Whether one helps depends on the system in question.*
 
@@ -31,6 +31,7 @@ Sessions and second credentials matter as much as the sign-in itself. If an inci
 - How long do sessions and tokens last, and can they be revoked?
 - Are sessions bound to a device?
 - Which accounts hold standing privileges, and which are shared?
+- Where do credentials sit outside the identity system: in scripts and configuration files on file shares, in installation answer files, in tickets?
 
 ## Reduction ideas
 
@@ -65,6 +66,7 @@ Sessions and second credentials matter as much as the sign-in itself. If an inci
 - Stolen session cookies
 - Local accounts in applications and on devices
 - Break-glass accounts and service accounts whose passwords never expire
+- Passwords in scripts, configuration files and installation answer files on file shares
 
 ## How to verify
 
@@ -76,4 +78,4 @@ Sessions and second credentials matter as much as the sign-in itself. If an inci
 
 ## Related
 
-[Knowledge](../knowledge/README.md), [Data](../data/README.md), [Management & Control](../management/README.md), [Application](../application/README.md).
+[Knowledge](../knowledge/README.md), [Data](../data/README.md), [Operating System](../os/README.md), [Management & Control](../management/README.md), [Application](../application/README.md).

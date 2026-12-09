@@ -40,8 +40,8 @@ The old capability no longer responds from the original starting point, and the 
 | [Management & Control](../layers/management/README.md) | [Replace full console with limited tasks](../layers/management/README.md#substitute) |
 | [Trust & Dependencies](../layers/trust/README.md) | [Replace a dependency](../layers/trust/README.md#substitute) |
 | [Execution](../layers/execution/README.md) | [Browser-only endpoints](../layers/execution/README.md#substitute) |
+| [Operating System](../layers/os/README.md) | [Use minimal OS images](../layers/os/README.md#substitute) |
 | [Identity & Session](../layers/identity/README.md) | [Use FIDO2](../layers/identity/README.md#substitute) |
 | [Application](../layers/application/README.md) | [Simplify the interface](../layers/application/README.md#substitute) |
-| [Service](../layers/service/README.md) | [Replace legacy service](../layers/service/README.md#substitute) |
-| [Network](../layers/network/README.md) | [Use private endpoints](../layers/network/README.md#substitute) |
+| [Network & Service](../layers/network/README.md) | [Replace legacy protocols](../layers/network/README.md#substitute) |
 <!-- lasr:end across -->

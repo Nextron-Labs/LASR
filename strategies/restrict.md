@@ -41,8 +41,8 @@ Test from a role or source that should not have access. It should fail. Compare 
 | [Management & Control](../layers/management/README.md) | [Scope admin roles](../layers/management/README.md#restrict) |
 | [Trust & Dependencies](../layers/trust/README.md) | [Narrow token scopes](../layers/trust/README.md#restrict) |
 | [Execution](../layers/execution/README.md) | [Allow approved apps](../layers/execution/README.md#restrict) |
+| [Operating System](../layers/os/README.md) | [Close kernel interfaces](../layers/os/README.md#restrict) |
 | [Identity & Session](../layers/identity/README.md) | [Scope permissions](../layers/identity/README.md#restrict) |
 | [Application](../layers/application/README.md) | [Allow selected routes](../layers/application/README.md#restrict) |
-| [Service](../layers/service/README.md) | [Limit protocols](../layers/service/README.md#restrict) |
-| [Network](../layers/network/README.md) | [Allow selected sources](../layers/network/README.md#restrict) |
+| [Network & Service](../layers/network/README.md) | [Allow selected sources](../layers/network/README.md#restrict) |
 <!-- lasr:end across -->

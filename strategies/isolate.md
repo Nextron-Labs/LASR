@@ -37,12 +37,12 @@ From inside one compartment, with its identities and network position, try to re
 | Layer | Example idea |
 |---|---|
 | [Knowledge](../layers/knowledge/README.md) | [Separate wiki spaces](../layers/knowledge/README.md#isolate) |
-| [Data](../layers/data/README.md) | [Separate tenants](../layers/data/README.md#isolate) |
+| [Data](../layers/data/README.md) | [Keep backups off file shares](../layers/data/README.md#isolate) |
 | [Management & Control](../layers/management/README.md) | [Separate admin networks](../layers/management/README.md#isolate) |
 | [Trust & Dependencies](../layers/trust/README.md) | [Isolate builds](../layers/trust/README.md#isolate) |
 | [Execution](../layers/execution/README.md) | [Sandbox workloads](../layers/execution/README.md#isolate) |
+| [Operating System](../layers/os/README.md) | [Isolate credential stores](../layers/os/README.md#isolate) |
 | [Identity & Session](../layers/identity/README.md) | [Separate admin identities](../layers/identity/README.md#isolate) |
 | [Application](../layers/application/README.md) | [Split external portal](../layers/application/README.md#isolate) |
-| [Service](../layers/service/README.md) | [Bind to loopback](../layers/service/README.md#isolate) |
-| [Network](../layers/network/README.md) | [Segment networks](../layers/network/README.md#isolate) |
+| [Network & Service](../layers/network/README.md) | [Segment networks](../layers/network/README.md#isolate) |
 <!-- lasr:end across -->

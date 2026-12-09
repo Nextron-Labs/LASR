@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="2263" viewBox="0 0 1600 2263" role="img" aria-labelledby="title desc">
 <title id="title">LASR - Layered Attack Surface Reduction</title>
-<desc id="desc">LASR, Layered Attack Surface Reduction: 9 layers from Knowledge at the top to Network at the bottom, each with its own color, its question, what it covers and three example reductions, and six strategies: Eliminate (What can we remove entirely?), Restrict (Who needs which part of this capability?), Isolate (What can we separate to contain a compromise?), Choke Points (Where can we force relevant access through a controlled path?), Substitute (Could something simpler meet the same need?), Limit Time (When does this actually need to be available?).</desc>
+<desc id="desc">LASR, Layered Attack Surface Reduction: 9 layers from Knowledge at the top to Network &amp; Service at the bottom, each with its own color, its question, what it covers and three example reductions, and six strategies: Eliminate (What can we remove entirely?), Restrict (Who needs which part of this capability?), Isolate (What can we separate to contain a compromise?), Choke Points (Where can we force relevant access through a controlled path?), Substitute (Could something simpler meet the same need?), Limit Time (When does this actually need to be available?).</desc>
 <rect width="1600" height="2263" fill="#07080a"/>
 <rect x="80" y="56" width="30" height="8" fill="#ff5a63"/>
 <rect x="116" y="56" width="30" height="8" fill="#ff8d3f"/>
@@ -28,8 +28,8 @@
 <g transform="translate(106.0 440.2) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 12 C19 8 11 7 5 9 V39 C11 37 19 38 24 42 C29 38 37 37 43 39 V9 C37 7 29 8 24 12 Z M24 12 V42"/></g>
 <text x="212.0" y="477.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#b77dff" text-anchor="start">Knowledge</text>
 <text x="486.0" y="474.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What can I learn?</text>
-<text x="840.0" y="447.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">Wikis, runbooks, tickets, source</text>
-<text x="840.0" y="473.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">code, chats, file shares, public and</text>
+<text x="840.0" y="447.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">File shares, wikis, runbooks, tickets,</text>
+<text x="840.0" y="473.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">source code, chats, public and</text>
 <text x="840.0" y="499.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">archived pages</text>
 <g transform="translate(1206.0 422.2) scale(0.8333)" fill="none" stroke="#b77dff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="3" y="3" width="9" height="9" fill="#b77dff"/></g>
 <text x="1240.0" y="439.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Need-to-know access</text>
@@ -44,8 +44,9 @@
 <text x="212.0" y="637.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#8088ff" text-anchor="start">Data</text>
 <text x="486.0" y="619.6" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What data can I read, change</text>
 <text x="486.0" y="650.6" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">or export?</text>
-<text x="840.0" y="620.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">Data stores, copies, exports, backups</text>
-<text x="840.0" y="646.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">and how long they are kept</text>
+<text x="840.0" y="607.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">File shares, data stores, copies,</text>
+<text x="840.0" y="633.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">exports, backups and how long they</text>
+<text x="840.0" y="659.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">are kept</text>
 <g transform="translate(1206.0 582.5) scale(0.8333)" fill="none" stroke="#8088ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 L19 19 M19 5 L5 19"/></g>
 <text x="1240.0" y="599.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Delete unused data</text>
 <g transform="translate(1206.0 616.5) scale(0.8333)" fill="none" stroke="#8088ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="3" y="3" width="9" height="9" fill="#8088ff"/></g>
@@ -102,63 +103,68 @@
 <rect x="80" y="1193.6666666666667" width="1440" height="148.33333333333334" rx="6" fill="#0d1013"/>
 <rect x="80" y="1193.6666666666667" width="1440" height="148.33333333333334" rx="6" fill="#b8e04a" fill-opacity="0.1" stroke="#b8e04a" stroke-opacity="0.35"/>
 <path d="M86 1193.6666666666667 H184 V1342.0 H86 Q80 1342.0 80 1336.0 V1199.6666666666667 Q80 1193.6666666666667 86 1193.6666666666667 Z" fill="#b8e04a"/>
-<g transform="translate(106.0 1241.8) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="16" r="8"/><path d="M9 42 C9 32 16 27 24 27 C32 27 39 32 39 42"/></g>
-<text x="212.0" y="1261.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#b8e04a" text-anchor="start">Identity</text>
-<text x="212.0" y="1296.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#b8e04a" text-anchor="start">&amp; Session</text>
-<text x="486.0" y="1261.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">Who gets access, from where</text>
-<text x="486.0" y="1292.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">and for how long?</text>
-<text x="840.0" y="1248.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">People, machine identities,</text>
-<text x="840.0" y="1274.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">authentication, authorization, device</text>
-<text x="840.0" y="1300.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">binding, sessions</text>
+<g transform="translate(106.0 1241.8) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="12" width="24" height="24" rx="3"/><rect x="19" y="19" width="10" height="10" rx="1" fill="#b8e04a"/><path d="M18 5 V12 M24 5 V12 M30 5 V12 M18 36 V43 M24 36 V43 M30 36 V43 M5 18 H12 M5 24 H12 M5 30 H12 M36 18 H43 M36 24 H43 M36 30 H43"/></g>
+<text x="212.0" y="1261.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#b8e04a" text-anchor="start">Operating</text>
+<text x="212.0" y="1296.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#b8e04a" text-anchor="start">System</text>
+<text x="486.0" y="1261.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What can running code reach</text>
+<text x="486.0" y="1292.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">on its host?</text>
+<text x="840.0" y="1248.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">Kernel interfaces, drivers, optional</text>
+<text x="840.0" y="1274.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">features, local privileges and</text>
+<text x="840.0" y="1300.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">credentials in memory</text>
 <g transform="translate(1206.0 1223.8) scale(0.8333)" fill="none" stroke="#b8e04a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 L19 19 M19 5 L5 19"/></g>
-<text x="1240.0" y="1240.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Remove stale accounts</text>
-<g transform="translate(1206.0 1257.8) scale(0.8333)" fill="none" stroke="#b8e04a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 H19 M15 4 L19 8 L15 12 M20 16 H5 M9 12 L5 16 L9 20"/></g>
-<text x="1240.0" y="1274.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Use FIDO2</text>
-<g transform="translate(1206.0 1291.8) scale(0.8333)" fill="none" stroke="#b8e04a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 V12 L16 14.5"/></g>
-<text x="1240.0" y="1308.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Shorten sessions</text>
+<text x="1240.0" y="1240.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Remove optional features</text>
+<g transform="translate(1206.0 1257.8) scale(0.8333)" fill="none" stroke="#b8e04a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3 V21"/></g>
+<text x="1240.0" y="1274.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Isolate credential stores</text>
+<g transform="translate(1206.0 1291.8) scale(0.8333)" fill="none" stroke="#b8e04a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 H19 M15 4 L19 8 L15 12 M20 16 H5 M9 12 L5 16 L9 20"/></g>
+<text x="1240.0" y="1308.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Use minimal OS images</text>
 <rect x="80" y="1354.0" width="1440" height="148.33333333333334" rx="6" fill="#0d1013"/>
 <rect x="80" y="1354.0" width="1440" height="148.33333333333334" rx="6" fill="#ffcc3d" fill-opacity="0.1" stroke="#ffcc3d" stroke-opacity="0.35"/>
 <path d="M86 1354.0 H184 V1502.3333333333333 H86 Q80 1502.3333333333333 80 1496.3333333333333 V1360.0 Q80 1354.0 86 1354.0 Z" fill="#ffcc3d"/>
-<g transform="translate(106.0 1402.2) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="14" height="14" rx="2"/><rect x="27" y="7" width="14" height="14" rx="2"/><rect x="7" y="27" width="14" height="14" rx="2"/><rect x="27" y="27" width="14" height="14" rx="2"/></g>
-<text x="212.0" y="1439.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ffcc3d" text-anchor="start">Application</text>
-<text x="486.0" y="1436.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What functions can I use?</text>
-<text x="840.0" y="1422.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">URLs, methods, APIs, plugins,</text>
-<text x="840.0" y="1448.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">features and business processes</text>
-<g transform="translate(1206.0 1384.2) scale(0.8333)" fill="none" stroke="#ffcc3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="3" y="3" width="9" height="9" fill="#ffcc3d"/></g>
-<text x="1240.0" y="1401.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Allow selected routes</text>
-<g transform="translate(1206.0 1418.2) scale(0.8333)" fill="none" stroke="#ffcc3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3 V21"/></g>
-<text x="1240.0" y="1435.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Split external portal</text>
-<g transform="translate(1206.0 1452.2) scale(0.8333)" fill="none" stroke="#ffcc3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4 L12 12 L3 20 M3 12 H21"/></g>
-<text x="1240.0" y="1469.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Auth proxy</text>
+<g transform="translate(106.0 1402.2) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="16" r="8"/><path d="M9 42 C9 32 16 27 24 27 C32 27 39 32 39 42"/></g>
+<text x="212.0" y="1421.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ffcc3d" text-anchor="start">Identity</text>
+<text x="212.0" y="1456.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ffcc3d" text-anchor="start">&amp; Session</text>
+<text x="486.0" y="1421.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">Who gets access, from where</text>
+<text x="486.0" y="1452.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">and for how long?</text>
+<text x="840.0" y="1409.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">People, machine identities,</text>
+<text x="840.0" y="1435.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">authentication, authorization, device</text>
+<text x="840.0" y="1461.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">binding, sessions</text>
+<g transform="translate(1206.0 1384.2) scale(0.8333)" fill="none" stroke="#ffcc3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 L19 19 M19 5 L5 19"/></g>
+<text x="1240.0" y="1401.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Remove stale accounts</text>
+<g transform="translate(1206.0 1418.2) scale(0.8333)" fill="none" stroke="#ffcc3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8 H19 M15 4 L19 8 L15 12 M20 16 H5 M9 12 L5 16 L9 20"/></g>
+<text x="1240.0" y="1435.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Use FIDO2</text>
+<g transform="translate(1206.0 1452.2) scale(0.8333)" fill="none" stroke="#ffcc3d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 V12 L16 14.5"/></g>
+<text x="1240.0" y="1469.2" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Shorten sessions</text>
 <rect x="80" y="1514.3333333333333" width="1440" height="148.33333333333334" rx="6" fill="#0d1013"/>
 <rect x="80" y="1514.3333333333333" width="1440" height="148.33333333333334" rx="6" fill="#ff8d3f" fill-opacity="0.1" stroke="#ff8d3f" stroke-opacity="0.35"/>
 <path d="M86 1514.3333333333333 H184 V1662.6666666666665 H86 Q80 1662.6666666666665 80 1656.6666666666665 V1520.3333333333333 Q80 1514.3333333333333 86 1514.3333333333333 Z" fill="#ff8d3f"/>
-<g transform="translate(106.0 1562.5) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5 V14 M30 5 V14 M12 14 H36 V23 C36 30 31 35 24 35 C17 35 12 30 12 23 Z M24 35 V43"/></g>
-<text x="212.0" y="1599.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ff8d3f" text-anchor="start">Service</text>
-<text x="486.0" y="1597.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">Which services are exposed?</text>
-<text x="840.0" y="1582.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">Listeners, ports, protocols and the</text>
-<text x="840.0" y="1608.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">interfaces they bind to</text>
-<g transform="translate(1206.0 1544.5) scale(0.8333)" fill="none" stroke="#ff8d3f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 L19 19 M19 5 L5 19"/></g>
-<text x="1240.0" y="1561.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Disable daemons</text>
+<g transform="translate(106.0 1562.5) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="14" height="14" rx="2"/><rect x="27" y="7" width="14" height="14" rx="2"/><rect x="7" y="27" width="14" height="14" rx="2"/><rect x="27" y="27" width="14" height="14" rx="2"/></g>
+<text x="212.0" y="1599.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ff8d3f" text-anchor="start">Application</text>
+<text x="486.0" y="1597.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What functions can I use?</text>
+<text x="840.0" y="1582.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">URLs, methods, APIs, plugins,</text>
+<text x="840.0" y="1608.3" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">features and business processes</text>
+<g transform="translate(1206.0 1544.5) scale(0.8333)" fill="none" stroke="#ff8d3f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="3" y="3" width="9" height="9" fill="#ff8d3f"/></g>
+<text x="1240.0" y="1561.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Allow selected routes</text>
 <g transform="translate(1206.0 1578.5) scale(0.8333)" fill="none" stroke="#ff8d3f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3 V21"/></g>
-<text x="1240.0" y="1595.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Bind to loopback</text>
+<text x="1240.0" y="1595.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Split external portal</text>
 <g transform="translate(1206.0 1612.5) scale(0.8333)" fill="none" stroke="#ff8d3f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4 L12 12 L3 20 M3 12 H21"/></g>
-<text x="1240.0" y="1629.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">SSH bastion</text>
+<text x="1240.0" y="1629.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Auth proxy</text>
 <rect x="80" y="1674.6666666666665" width="1440" height="148.33333333333334" rx="6" fill="#0d1013"/>
 <rect x="80" y="1674.6666666666665" width="1440" height="148.33333333333334" rx="6" fill="#ff5a63" fill-opacity="0.1" stroke="#ff5a63" stroke-opacity="0.35"/>
 <path d="M86 1674.6666666666665 H184 V1822.9999999999998 H86 Q80 1822.9999999999998 80 1816.9999999999998 V1680.6666666666665 Q80 1674.6666666666665 86 1674.6666666666665 Z" fill="#ff5a63"/>
 <g transform="translate(106.0 1722.8) scale(1.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="12" r="5"/><circle cx="38" cy="12" r="5"/><circle cx="24" cy="37" r="5"/><path d="M15 12 H33 M12.5 16.5 L21.5 32.5 M35.5 16.5 L26.5 32.5"/></g>
-<text x="212.0" y="1759.6" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ff5a63" text-anchor="start">Network</text>
-<text x="486.0" y="1757.5" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What can I reach?</text>
-<text x="840.0" y="1729.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">Connections between systems,</text>
-<text x="840.0" y="1755.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">networks and external destinations,</text>
-<text x="840.0" y="1781.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">inbound and outbound</text>
-<g transform="translate(1206.0 1704.8) scale(0.8333)" fill="none" stroke="#ff5a63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3 V21"/></g>
-<text x="1240.0" y="1721.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Segment networks</text>
-<g transform="translate(1206.0 1738.8) scale(0.8333)" fill="none" stroke="#ff5a63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4 L12 12 L3 20 M3 12 H21"/></g>
-<text x="1240.0" y="1755.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Egress gateway</text>
-<g transform="translate(1206.0 1772.8) scale(0.8333)" fill="none" stroke="#ff5a63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 V12 L16 14.5"/></g>
-<text x="1240.0" y="1789.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Expire firewall rules</text>
+<text x="212.0" y="1742.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ff5a63" text-anchor="start">Network</text>
+<text x="212.0" y="1777.1" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="30" font-weight="700" fill="#ff5a63" text-anchor="start">&amp; Service</text>
+<text x="486.0" y="1742.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">What can I reach, and</text>
+<text x="486.0" y="1773.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#e8eaec" text-anchor="start">what answers?</text>
+<text x="840.0" y="1729.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">Connections in and out, and the</text>
+<text x="840.0" y="1755.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">listeners, ports and protocols that</text>
+<text x="840.0" y="1781.7" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="19" font-weight="400" fill="#8d959c" text-anchor="start">answer them</text>
+<g transform="translate(1206.0 1704.8) scale(0.8333)" fill="none" stroke="#ff5a63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 L19 19 M19 5 L5 19"/></g>
+<text x="1240.0" y="1721.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Disable unused services</text>
+<g transform="translate(1206.0 1738.8) scale(0.8333)" fill="none" stroke="#ff5a63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3 V21"/></g>
+<text x="1240.0" y="1755.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Segment networks</text>
+<g transform="translate(1206.0 1772.8) scale(0.8333)" fill="none" stroke="#ff5a63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4 L12 12 L3 20 M3 12 H21"/></g>
+<text x="1240.0" y="1789.8" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="20" font-weight="400" fill="#c3c8cc" text-anchor="start">Egress gateway</text>
 <text x="80.0" y="1885.0" font-family="'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#8d959c" text-anchor="start" letter-spacing="1.6">SIX QUESTIONS FOR EVERY LAYER</text>
 <g transform="translate(80.0 1919.0) scale(1.1667)" fill="none" stroke="#e8eaec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 L19 19 M19 5 L5 19"/></g>
 <text x="126.0" y="1942.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="25" font-weight="700" fill="#e8eaec" text-anchor="start">Eliminate</text>

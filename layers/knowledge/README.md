@@ -13,7 +13,9 @@
 
 ## What this layer covers
 
-Everything someone can learn about the organization: its architecture, people, customers, processes and further ways in. That knowledge sits in wikis, runbooks, tickets and the files they link to, on file shares, in chats, source code, configuration and customer documents. It also sits outside: in published code, conference talks, job postings that name internal systems and old versions of the website in web archives.
+Everything someone can learn about the organization: its architecture, people, customers, processes and further ways in. That knowledge sits on file shares, in wikis, runbooks, tickets and the files they link to, in chats, source code, configuration and customer documents. It also sits outside: in published code, conference talks, job postings that name internal systems and old versions of the website in web archives.
+
+File shares deserve the first look. Penetration testers search them early, because department and IT shares collect scripts with embedded passwords, installation answer files, network plans and copies of backups, often readable by every employee.
 
 An agent working with a compromised account can read all of this within that account's rights, systematically and in any language. Even a readable overview of systems, owners and trust relationships makes the next step easier.
 
@@ -26,7 +28,7 @@ The picture for this layer is a ship's watertight compartments. When one compart
 
 ## What to map
 
-- Where does knowledge about the environment live: wiki spaces, ticket projects, file shares, chat channels, repositories, shared drives?
+- Where does knowledge about the environment live: file shares, wiki spaces, ticket projects, chat channels, repositories, shared drives?
 - Who can read each of them: roles, "all employees" groups, guests, service accounts, integrations and AI assistants?
 - What does the enterprise search index, and with whose permissions?
 - Which copies exist: exports, offline copies, backups of the wiki, attachments in tickets and emails?

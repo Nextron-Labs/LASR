@@ -115,10 +115,12 @@ LAYER_ICONS = {
     "trust": '<g transform="rotate(-35 24 24)"><rect x="3" y="17" width="25" height="14" rx="7"/>'
              '<rect x="20" y="17" width="25" height="14" rx="7"/></g>',
     "execution": '<rect x="5" y="8" width="38" height="32" rx="3"/><path d="M13 19 L19 24 L13 29 M23 31 H33"/>',
+    "os": '<rect x="12" y="12" width="24" height="24" rx="3"/><rect x="19" y="19" width="10" height="10" rx="1" fill="{fill}"/>'
+          '<path d="M18 5 V12 M24 5 V12 M30 5 V12 M18 36 V43 M24 36 V43 M30 36 V43'
+          ' M5 18 H12 M5 24 H12 M5 30 H12 M36 18 H43 M36 24 H43 M36 30 H43"/>',
     "identity": '<circle cx="24" cy="16" r="8"/><path d="M9 42 C9 32 16 27 24 27 C32 27 39 32 39 42"/>',
     "application": '<rect x="7" y="7" width="14" height="14" rx="2"/><rect x="27" y="7" width="14" height="14" rx="2"/>'
                    '<rect x="7" y="27" width="14" height="14" rx="2"/><rect x="27" y="27" width="14" height="14" rx="2"/>',
-    "service": '<path d="M18 5 V14 M30 5 V14 M12 14 H36 V23 C36 30 31 35 24 35 C17 35 12 30 12 23 Z M24 35 V43"/>',
     "network": '<circle cx="10" cy="12" r="5"/><circle cx="38" cy="12" r="5"/><circle cx="24" cy="37" r="5"/>'
                '<path d="M15 12 H33 M12.5 16.5 L21.5 32.5 M35.5 16.5 L26.5 32.5"/>',
 }

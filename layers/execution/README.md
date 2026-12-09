@@ -7,19 +7,20 @@
 
 > **What code can run?**
 
-[Overview](../../README.md) · Above: [Trust & Dependencies](../trust/README.md) · Below: [Identity & Session](../identity/README.md)
+[Overview](../../README.md) · Above: [Trust & Dependencies](../trust/README.md) · Below: [Operating System](../os/README.md)
 
 *Working draft. All ideas on this page are illustrations. Whether one helps depends on the system in question.*
 
 ## What this layer covers
 
-Programs, interpreters, scripts, macros, browser extensions and the environments they run in: workstations, servers, containers, serverless functions and browsers. This layer asks what code someone could run once they have a foothold, and with which privileges.
+Programs, interpreters, scripts, macros, browser extensions and the environments they run in: workstations, servers, containers, serverless functions and browsers. This layer asks what code someone could run once they have a foothold, and where.
 
 Every interpreter and every general-purpose runtime on a system is a capability an attacker can use. Removing or restricting it changes what a foothold is worth.
 
 ## Where it ends
 
-- **Execution and Service.** [Service](../service/README.md) asks what listens for connections. This layer asks what can run once something has arrived.
+- **Execution and Network & Service.** [Network & Service](../network/README.md) asks what listens for connections. This layer asks what can run once something has arrived.
+- **Execution and Operating System.** This layer asks which code can run. [Operating System](../os/README.md) asks what that code can reach on its host once it runs: the kernel, administrator rights, other processes and credentials in memory.
 - **Execution and Application.** [Application](../application/README.md) is about the functions a system offers to its users. This layer is about the code that can run on the system itself.
 - **Execution and Trust.** Where code comes from and who can change it belongs in [Trust & Dependencies](../trust/README.md).
 
@@ -75,4 +76,4 @@ Every interpreter and every general-purpose runtime on a system is a capability 
 
 ## Related
 
-[Trust & Dependencies](../trust/README.md), [Service](../service/README.md), [Identity & Session](../identity/README.md).
+[Trust & Dependencies](../trust/README.md), [Operating System](../os/README.md), [Network & Service](../network/README.md), [Identity & Session](../identity/README.md).
