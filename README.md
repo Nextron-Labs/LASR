@@ -1,2 +1,138 @@
-# LASR
-LASR - Layered Attack Surface Reduction - An application of Defensive Minimalism
+# LASR - Layered Attack Surface Reduction
+
+**An application of Defensive Minimalism** · *Working draft, December 2026*
+
+LASR (say "laser") helps teams map their own environment and find changes that remove or limit attack paths. It is particularly useful when hardening every exposed system would take longer than the organization can afford.
+
+LASR is a map, not a standard. It gives teams questions for developing their own measures. It doesn't assign a hardening level and doesn't expect an entry in every field.
+
+## The poster
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="poster/lasr-poster-dark.png">
+  <img alt="LASR poster: nine colored layers from Knowledge at the top to Network at the bottom, each with its question, what it covers and three example reductions, and the six strategies Eliminate, Restrict, Isolate, Choke Points, Substitute and Limit Time" src="poster/lasr-poster-light.png">
+</picture>
+
+Vector versions: [dark](poster/lasr-poster-dark.svg) · [light](poster/lasr-poster-light.svg)
+
+Each layer has its own color, so people can remember a layer by its color as well as by its name, the way parking garages color-code their floors.
+
+## Why now
+
+For twenty-five years, everyone got the automated scans and only a few targets got a person's full attention. Agentic Offensive Frameworks change that. An agent reads documentation, follows up on odd responses, tries another approach when the first one fails and comes back to a minor finding when it learns something new, on many targets at once. Custom applications, old APIs, forgotten staging systems, build logs, repository history and archived web pages all get a close look now.
+
+Investigations of these attacks show that the techniques reflect the victim's environment more than the attacker's tradecraft. What an organization exposes largely decides what an agent can do with it.
+
+Defensive minimalism starts from actual need: which capabilities does a role need to do its work, and how much of a system would we choose to build again today? LASR turns that question into a map that a team can walk through, layer by layer. It is meant to find the changes that remove many relevant ways in, quickly and with moderate effort.
+
+## How it works
+
+1. **Pick a starting point**, such as an anonymous internet user, a compromised employee account or a build runner.
+2. **Walk the layers** and note what can be reached from that starting point.
+3. **Ask the six questions** on every layer to find changes.
+4. **Mark what has the most leverage** in your environment, and check the result from the same starting point afterwards.
+
+### The layers
+
+Listed top to bottom, as on the poster. The layers are a map, not an attack sequence. A layer's height says nothing about its priority.
+
+<!-- lasr:begin layers -->
+| Layer | Question | What it covers |
+|---|---|---|
+| [Knowledge](layers/knowledge/README.md) | What can I learn? | Wikis, runbooks, tickets, source code, chats, file shares, public and archived pages |
+| [Data](layers/data/README.md) | What data can I read, change or export? | Data stores, copies, exports, backups and how long they are kept |
+| [Management & Control](layers/management/README.md) | What systems can I control? | Hypervisors, MDM, group policy, software distribution, RMM, cloud control planes |
+| [Trust & Dependencies](layers/trust/README.md) | Who or what can affect this system? | Suppliers, packages, updates, integrations, federations, CI jobs |
+| [Execution](layers/execution/README.md) | What code can run? | Programs, interpreters, scripts, macros, extensions and where they run |
+| [Identity & Session](layers/identity/README.md) | Who gets access, from where and for how long? | People, machine identities, authentication, authorization, device binding, sessions |
+| [Application](layers/application/README.md) | What functions can I use? | URLs, methods, APIs, plugins, features and business processes |
+| [Service](layers/service/README.md) | Which services are exposed? | Listeners, ports, protocols and the interfaces they bind to |
+| [Network](layers/network/README.md) | What can I reach? | Connections between systems, networks and external destinations, inbound and outbound |
+<!-- lasr:end layers -->
+
+### The strategies
+
+<!-- lasr:begin strategies -->
+| Strategy | Workshop question |
+|---|---|
+| [Eliminate](strategies/eliminate.md) | What can we remove entirely? |
+| [Restrict](strategies/restrict.md) | Who needs which part of this capability? |
+| [Isolate](strategies/isolate.md) | What can we separate to contain a compromise? |
+| [Choke Points](strategies/choke-points.md) | Where can we force relevant access through a controlled path? |
+| [Substitute](strategies/substitute.md) | Could something simpler meet the same need? |
+| [Limit Time](strategies/limit-time.md) | When does this actually need to be available? |
+<!-- lasr:end strategies -->
+
+### Reference matrix
+
+One illustrative idea for each combination. Whether a measure helps depends on the system. Each cell links to its explanation.
+
+<!-- lasr:begin matrix -->
+| Layer | [Eliminate](strategies/eliminate.md) | [Restrict](strategies/restrict.md) | [Isolate](strategies/isolate.md) | [Choke Points](strategies/choke-points.md) | [Substitute](strategies/substitute.md) | [Limit Time](strategies/limit-time.md) |
+|---|---|---|---|---|---|---|
+| **Knowledge** | [Remove obsolete copies](layers/knowledge/README.md#eliminate) | [Need-to-know access](layers/knowledge/README.md#restrict) | [Separate wiki spaces](layers/knowledge/README.md#isolate) | [Enforce access at source](layers/knowledge/README.md#choke-points) | [Share role-specific guides](layers/knowledge/README.md#substitute) | [Expire guest access](layers/knowledge/README.md#limit-time) |
+| **Data** | [Delete unused data](layers/data/README.md#eliminate) | [Limit bulk exports](layers/data/README.md#restrict) | [Separate tenants](layers/data/README.md#isolate) | [Query gateway](layers/data/README.md#choke-points) | [Use synthetic test data](layers/data/README.md#substitute) | [Shorten retention](layers/data/README.md#limit-time) |
+| **Management & Control** | [Remove unused consoles](layers/management/README.md#eliminate) | [Scope admin roles](layers/management/README.md#restrict) | [Separate admin networks](layers/management/README.md#isolate) | [PAM gateway](layers/management/README.md#choke-points) | [Replace full console with limited tasks](layers/management/README.md#substitute) | [Just-in-time admin](layers/management/README.md#limit-time) |
+| **Trust & Dependencies** | [Drop integrations](layers/trust/README.md#eliminate) | [Narrow token scopes](layers/trust/README.md#restrict) | [Isolate builds](layers/trust/README.md#isolate) | [Package proxy](layers/trust/README.md#choke-points) | [Replace a dependency](layers/trust/README.md#substitute) | [Short-lived credentials](layers/trust/README.md#limit-time) |
+| **Execution** | [Remove interpreters](layers/execution/README.md#eliminate) | [Allow approved apps](layers/execution/README.md#restrict) | [Sandbox workloads](layers/execution/README.md#isolate) | [Enforce code admission](layers/execution/README.md#choke-points) | [Browser-only endpoints](layers/execution/README.md#substitute) | [Expire exceptions](layers/execution/README.md#limit-time) |
+| **Identity & Session** | [Remove stale accounts](layers/identity/README.md#eliminate) | [Scope permissions](layers/identity/README.md#restrict) | [Separate admin identities](layers/identity/README.md#isolate) | [Require a shared IdP](layers/identity/README.md#choke-points) | [Use FIDO2](layers/identity/README.md#substitute) | [Shorten sessions](layers/identity/README.md#limit-time) |
+| **Application** | [Remove features](layers/application/README.md#eliminate) | [Allow selected routes](layers/application/README.md#restrict) | [Split external portal](layers/application/README.md#isolate) | [Auth proxy](layers/application/README.md#choke-points) | [Simplify the interface](layers/application/README.md#substitute) | [Enable on demand](layers/application/README.md#limit-time) |
+| **Service** | [Disable daemons](layers/service/README.md#eliminate) | [Limit protocols](layers/service/README.md#restrict) | [Bind to loopback](layers/service/README.md#isolate) | [SSH bastion](layers/service/README.md#choke-points) | [Replace legacy service](layers/service/README.md#substitute) | [Start on demand](layers/service/README.md#limit-time) |
+| **Network** | [Remove routes](layers/network/README.md#eliminate) | [Allow selected sources](layers/network/README.md#restrict) | [Segment networks](layers/network/README.md#isolate) | [Egress gateway](layers/network/README.md#choke-points) | [Use private endpoints](layers/network/README.md#substitute) | [Expire firewall rules](layers/network/README.md#limit-time) |
+<!-- lasr:end matrix -->
+
+## Using LASR in a workshop
+
+The [workshop guide](workshop/README.md) describes the six steps, how to compare measures by effect, effort and time to effect, and how to mark priorities without a fixed ranking. Use the [blank matrix](workshop/blank-matrix.md) and one [measure card](workshop/measure-card.md) per proposed change. The [examples](examples/README.md) show worked cases.
+
+## What LASR is and isn't
+
+- **A complement to existing frameworks.** CIS Benchmarks give concrete configuration recommendations for specific products. BSI IT-Grundschutz covers a much broader organizational and technical scope, architectural measures included. LASR adds questions that help teams find their own reductions.
+- **Not a replacement for the basics.** Patching, secure configuration, detection, response and backups remain necessary. LASR aims to shorten the time in which an attacker can reach or use a weakness at all.
+- **Layered like the OSI model, and only in that.** The layers are horizontal bands that are easy to remember. There is no fixed number of layers, no protocol dependency and no order an attacker has to follow.
+
+Defensive Minimalism is the principle. LASR is the working name of a model that applies it. The layers give orientation, the strategies help to find concrete changes, and a choke point is one possible architectural decision among others. The priority of a measure follows from the organization's situation.
+
+## Repository layout
+
+```text
+model/lasr.toml     the model: layers, questions, colors, strategies, example ideas
+layers/             one page per layer, with a color banner
+strategies/         one page per strategy
+examples/           worked examples across layers
+workshop/           workshop guide, blank matrix, measure card
+poster/             generated poster, dark and light, SVG and PNG
+tools/build.py      generates the poster, banners and tables from the model
+```
+
+## Building
+
+Edit `model/lasr.toml`, then run:
+
+```bash
+python3 tools/build.py
+```
+
+This regenerates the poster, the layer banners and the tables in this README, the strategy pages and the blank matrix. It also checks that every layer page explains each idea from the model. It needs Python 3.11 or later and nothing else. PNG rendering uses `rsvg-convert` from librsvg if it is installed.
+
+## Status and open questions
+
+LASR is a working draft. Names, order, boundaries, the number of layers and the graphic design are open.
+
+- **How few layers are enough to remember?** Compare the four-, eight- and nine-layer versions with the same examples. The four original layers are Knowledge, Identity & Session, Application and Network & Services.
+- **Which layers stay separate?** Does Management & Control justify its own layer? Do Data and Knowledge stay apart? Do ports belong to Network or to Service?
+- **How visible should choke points be?** Should Choke Points stay a column of its own? How do we mark an existing control that can be bypassed?
+- **How should priorities be marked?** Which way works best in a workshop, and how does time to effect stay visible?
+- **Does the name work?** Name collisions haven't been checked.
+
+## Background reading
+
+- Florian Roth, [The Age of Defensive Minimalism](https://cyb3rops.medium.com/the-age-of-defensive-minimalism-b882c2c7144c), November 2026
+- Eyal Sela (Gambit Security), [Inside a New Era of Cyberattacks: What I Learned From Investigating Hundreds of AI Attacks](https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents), December 2026
+- Justin Elze (TrustedSec), [Accuracy Through Volume of Fire](https://trustedsec.com/blog/accuracy-through-volume-of-fire)
+- [Mandiant on Agentic Offensive Frameworks](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks)
+- [Unit 42 on the Cairn framework and autonomous intrusions](https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks/)
+
+## License
+
+[MIT](LICENSE)

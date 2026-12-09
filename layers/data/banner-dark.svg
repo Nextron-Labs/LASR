@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="220" viewBox="0 0 1600 220" role="img" aria-labelledby="title desc">
+<title id="title">Data: What data can I read, change or export?</title>
+<desc id="desc">LASR layer Data. Question: What data can I read, change or export?</desc>
+<rect width="1600" height="220" rx="10" fill="#0d1013"/>
+<rect width="1600" height="220" rx="10" fill="#8088ff" fill-opacity="0.1"/>
+<path d="M10 0 H200 V220 H10 Q0 220 0 210 V10 Q0 0 10 0 Z" fill="#8088ff"/>
+<g transform="translate(50.0 60.0) scale(2.0833)" fill="none" stroke="#07080a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="24" cy="11" rx="16" ry="5"/><path d="M8 11 V37 C8 40 15 42 24 42 C33 42 40 40 40 37 V11 M8 24 C8 27 15 29 24 29 C33 29 40 27 40 24"/></g>
+<text x="244.0" y="104.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="60" font-weight="700" fill="#8088ff" text-anchor="start">Data</text>
+<text x="244.0" y="162.0" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="34" font-weight="400" fill="#e8eaec" text-anchor="start">What data can I read, change or export?</text>
+<rect x="1490" y="31.0" width="60" height="14" rx="2" fill="#b77dff" fill-opacity="0.22"/>
+<rect x="1490" y="49.0" width="60" height="14" rx="2" fill="#8088ff" fill-opacity="1"/>
+<rect x="1490" y="67.0" width="60" height="14" rx="2" fill="#3fa7ff" fill-opacity="0.22"/>
+<rect x="1490" y="85.0" width="60" height="14" rx="2" fill="#2fd0cc" fill-opacity="0.22"/>
+<rect x="1490" y="103.0" width="60" height="14" rx="2" fill="#45d07a" fill-opacity="0.22"/>
+<rect x="1490" y="121.0" width="60" height="14" rx="2" fill="#b8e04a" fill-opacity="0.22"/>
+<rect x="1490" y="139.0" width="60" height="14" rx="2" fill="#ffcc3d" fill-opacity="0.22"/>
+<rect x="1490" y="157.0" width="60" height="14" rx="2" fill="#ff8d3f" fill-opacity="0.22"/>
+<rect x="1490" y="175.0" width="60" height="14" rx="2" fill="#ff5a63" fill-opacity="0.22"/>
+</svg>

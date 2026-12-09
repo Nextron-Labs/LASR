@@ -1,0 +1,212 @@
+# LASR - Layered Attack Surface Reduction
+# Single source of the model. tools/build.py reads this file to generate the poster,
+# the layer banners and the tables in README.md. Edit here, then run: python3 tools/build.py
+#
+# Layers are listed top to bottom, as on the poster. Height says nothing about priority.
+# Every idea is an illustration. Whether it helps depends on the system in question.
+
+[meta]
+name = "LASR"
+title = "Layered Attack Surface Reduction"
+subtitle = "An application of Defensive Minimalism"
+status = "Working draft"
+date = "December 2026"
+repo = "github.com/Nextron-Labs/LASR"
+intro = "A map for finding changes that remove or limit attack paths: walk the layers and ask the six questions."
+start = "Fix one starting point first, such as an anonymous internet user, a compromised employee account or a build runner."
+note = "Layers are a map, not an attack sequence. Their height says nothing about priority."
+name_note = "LASR is a working name. Layers, strategies and examples are open for discussion."
+disclaimer = "Working draft. Examples are illustrations, not measured data."
+
+# Starting points. Fix one before using the map.
+perspectives = [
+  "Anonymous internet user",
+  "Compromised employee account",
+  "Compromised developer account",
+  "Build runner",
+  "Supplier account",
+]
+
+# ---------------------------------------------------------------------------
+# Strategies (columns)
+# ---------------------------------------------------------------------------
+
+[[strategy]]
+id = "eliminate"
+name = "Eliminate"
+prompt = "What can we remove entirely?"
+
+[[strategy]]
+id = "restrict"
+name = "Restrict"
+prompt = "Who needs which part of this capability?"
+
+[[strategy]]
+id = "isolate"
+name = "Isolate"
+prompt = "What can we separate to contain a compromise?"
+
+[[strategy]]
+id = "choke-points"
+name = "Choke Points"
+prompt = "Where can we force relevant access through a controlled path?"
+
+[[strategy]]
+id = "substitute"
+name = "Substitute"
+prompt = "Could something simpler meet the same need?"
+
+[[strategy]]
+id = "limit-time"
+name = "Limit Time"
+prompt = "When does this actually need to be available?"
+
+# ---------------------------------------------------------------------------
+# Layers (rows), top to bottom
+# covers:   what the layer looks at, in a few words (poster column "What it covers")
+# poster:   three ideas shown on the poster, by strategy id
+# ideas:    one illustrative idea per strategy (reference matrix)
+# color:    layer color for dark and light backgrounds
+# ---------------------------------------------------------------------------
+
+[[layer]]
+id = "knowledge"
+name = "Knowledge"
+question = "What can I learn?"
+covers = "Wikis, runbooks, tickets, source code, chats, file shares, public and archived pages"
+color = { dark = "#b77dff", light = "#7e3fd1" }
+poster = ["restrict", "isolate", "limit-time"]
+[layer.ideas]
+eliminate = "Remove obsolete copies"
+restrict = "Need-to-know access"
+isolate = "Separate wiki spaces"
+choke-points = "Enforce access at source"
+substitute = "Share role-specific guides"
+limit-time = "Expire guest access"
+
+[[layer]]
+id = "data"
+name = "Data"
+question = "What data can I read, change or export?"
+covers = "Data stores, copies, exports, backups and how long they are kept"
+color = { dark = "#8088ff", light = "#4f55d6" }
+poster = ["eliminate", "restrict", "substitute"]
+[layer.ideas]
+eliminate = "Delete unused data"
+restrict = "Limit bulk exports"
+isolate = "Separate tenants"
+choke-points = "Query gateway"
+substitute = "Use synthetic test data"
+limit-time = "Shorten retention"
+
+[[layer]]
+id = "management"
+name = "Management & Control"
+question = "What systems can I control?"
+covers = "Hypervisors, MDM, group policy, software distribution, RMM, cloud control planes"
+color = { dark = "#3fa7ff", light = "#1b6fc2" }
+poster = ["eliminate", "choke-points", "limit-time"]
+[layer.ideas]
+eliminate = "Remove unused consoles"
+restrict = "Scope admin roles"
+isolate = "Separate admin networks"
+choke-points = "PAM gateway"
+substitute = "Replace full console with limited tasks"
+limit-time = "Just-in-time admin"
+
+[[layer]]
+id = "trust"
+name = "Trust & Dependencies"
+question = "Who or what can affect this system?"
+covers = "Suppliers, packages, updates, integrations, federations, CI jobs"
+color = { dark = "#2fd0cc", light = "#0e8f8b" }
+poster = ["eliminate", "isolate", "limit-time"]
+[layer.ideas]
+eliminate = "Drop integrations"
+restrict = "Narrow token scopes"
+isolate = "Isolate builds"
+choke-points = "Package proxy"
+substitute = "Replace a dependency"
+limit-time = "Short-lived credentials"
+
+[[layer]]
+id = "execution"
+name = "Execution"
+question = "What code can run?"
+covers = "Programs, interpreters, scripts, macros, extensions and where they run"
+color = { dark = "#45d07a", light = "#1f8f4c" }
+poster = ["eliminate", "restrict", "isolate"]
+[layer.ideas]
+eliminate = "Remove interpreters"
+restrict = "Allow approved apps"
+isolate = "Sandbox workloads"
+choke-points = "Enforce code admission"
+substitute = "Browser-only endpoints"
+limit-time = "Expire exceptions"
+
+[[layer]]
+id = "identity"
+name = "Identity & Session"
+question = "Who gets access, from where and for how long?"
+covers = "People, machine identities, authentication, authorization, device binding, sessions"
+color = { dark = "#b8e04a", light = "#6b8f12" }
+poster = ["eliminate", "substitute", "limit-time"]
+[layer.ideas]
+eliminate = "Remove stale accounts"
+restrict = "Scope permissions"
+isolate = "Separate admin identities"
+choke-points = "Require a shared IdP"
+substitute = "Use FIDO2"
+limit-time = "Shorten sessions"
+
+[[layer]]
+id = "application"
+name = "Application"
+question = "What functions can I use?"
+covers = "URLs, methods, APIs, plugins, features and business processes"
+color = { dark = "#ffcc3d", light = "#b88300" }
+poster = ["restrict", "isolate", "choke-points"]
+[layer.ideas]
+eliminate = "Remove features"
+restrict = "Allow selected routes"
+isolate = "Split external portal"
+choke-points = "Auth proxy"
+substitute = "Simplify the interface"
+limit-time = "Enable on demand"
+
+[[layer]]
+id = "service"
+name = "Service"
+question = "Which services are exposed?"
+covers = "Listeners, ports, protocols and the interfaces they bind to"
+color = { dark = "#ff8d3f", light = "#d0621b" }
+poster = ["eliminate", "isolate", "choke-points"]
+[layer.ideas]
+eliminate = "Disable daemons"
+restrict = "Limit protocols"
+isolate = "Bind to loopback"
+choke-points = "SSH bastion"
+substitute = "Replace legacy service"
+limit-time = "Start on demand"
+
+[[layer]]
+id = "network"
+name = "Network"
+question = "What can I reach?"
+covers = "Connections between systems, networks and external destinations, inbound and outbound"
+color = { dark = "#ff5a63", light = "#d02a3a" }
+poster = ["isolate", "choke-points", "limit-time"]
+[layer.ideas]
+eliminate = "Remove routes"
+restrict = "Allow selected sources"
+isolate = "Segment networks"
+choke-points = "Egress gateway"
+substitute = "Use private endpoints"
+limit-time = "Expire firewall rules"
+
+# ---------------------------------------------------------------------------
+# Compact variant with the four original layers, top to bottom.
+# Kept for comparison while the final number of layers is open.
+# ---------------------------------------------------------------------------
+[compact]
+layers = ["Knowledge", "Identity & Session", "Application", "Network & Services"]
