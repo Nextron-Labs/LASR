@@ -1,0 +1,482 @@
+# Measures for the execution layer. Format: see README.md in this folder.
+
+# ---------------------------------------------------------------------------
+# Eliminate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "remove-server-interpreters"
+title = "Remove interpreters and compilers from servers"
+layer = "execution"
+strategy = "eliminate"
+details_idea = true
+summary = "Uninstall interpreters, compilers and debugging tools that a server's role doesn't need, such as Python or Perl on a database server, or a compiler and debugger on a web server. Build new server images without them."
+removes = "Ready-made tools for an attacker who gets a foothold on the server, for example through a flaw in the application: no interpreter to run a downloaded script, no compiler to build an exploit on the spot."
+remains = "The shell and any runtime the application itself needs, such as Java or Node.js. An attacker can still bring a ready-built program if the server lets them write and run files."
+routes_around = [
+  "Interpreters bundled inside applications, agents or monitoring tools",
+  "The package manager, which an administrator or root can use to install them again",
+  "A ready-built program uploaded to a writable directory, unless allowlisting or noexec mounts stop it",
+  "Tools that arrive with other software, such as Git for Windows, which brings its own bash and Perl",
+]
+verify = [
+  "List the interpreters, compilers and debuggers installed per server class, before and after.",
+  "From a shell running as the application's service account, try to start python, perl, gcc and gdb.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Maintenance scripts, monitoring checks and vendor tools that quietly depend on an interpreter stop working. Find them before removing it."
+owner = "Server team"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "switch-off-windows-script-host"
+title = "Switch off Windows Script Host on clients"
+layer = "execution"
+strategy = "eliminate"
+summary = "Disable Windows Script Host by policy on clients where nothing needs it, so wscript.exe and cscript.exe no longer run .js, .vbs and .wsf files. Microsoft has deprecated VBScript, and on Windows 11 24H2 and later it is an optional feature that can be removed as well."
+removes = "Script files as a way to start code from a mail, a download or a USB stick, whether a user double-clicks them or another program starts them."
+remains = "Other ways to run script code, such as PowerShell and HTML applications started by mshta."
+routes_around = [
+  "PowerShell, mshta and other built-in programs that run script code",
+  "Clients where the setting was turned back on for an old logon script or installer",
+  "Script engines that come with other software, such as Python or Node.js installed by users",
+]
+verify = [
+  "As a test user, run a harmless .js and .vbs file by double-click and with cscript.exe, before and after.",
+  "Count clients on which the policy isn't applied.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Logon scripts and admin tools written in VBScript or JScript stop working. Removing VBScript also breaks Office macros that use it, for example for regular expressions."
+owner = "Client team"
+leverage = ["removes-class", "one-for-many"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "ransomware"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "block-unreviewed-browser-extensions"
+title = "Remove browser extensions without a reviewed need"
+layer = "execution"
+strategy = "eliminate"
+also = [["execution", "restrict"]]
+summary = "Block all browser extensions by policy and allow back only a short list with a reviewed business need. Blocked extensions that are already installed are turned off or removed."
+removes = "The long tail of extensions that can read and change every page users open, including sessions with internal and cloud applications. A malicious or sold extension no longer reaches the managed browsers."
+remains = "The allowed extensions and their automatic updates. If one of them is compromised or changes owner, its next update reaches every browser that uses it."
+routes_around = [
+  "Browsers the policy doesn't cover, such as a second browser or a portable copy",
+  "Unmanaged devices that users sign in from",
+  "Allowed extensions that change owner or ship a malicious update",
+]
+verify = [
+  "On a managed client, try to install an extension that isn't on the list, in each installed browser.",
+  "Count installed extensions across the fleet, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Users lose extensions they rely on until they are reviewed. Expect requests in the first weeks."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["data theft", "supply chain", "initial access"]
+link = "layers/execution/README.md"
+
+# ---------------------------------------------------------------------------
+# Restrict
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "application-allowlisting"
+title = "Allow only approved programs"
+layer = "execution"
+strategy = "restrict"
+details_idea = true
+summary = "Use application allowlisting, such as App Control for Business or AppLocker on Windows and fapolicyd on Linux, so that only approved programs run. Start with roles that run few programs, run the policy in audit mode first, and block the built-in programs Microsoft lists as bypasses."
+removes = "Programs an attacker drops or downloads, and tools users install themselves, on the systems the policy covers."
+remains = "Everything the policy allows: built-in system programs, interpreters, signed software from trusted publishers and anything in folders the policy trusts."
+routes_around = [
+  "Built-in programs that run code for an attacker, such as msbuild, rundll32 or regsvr32, unless they are blocked",
+  "Writable folders inside paths the policy trusts, a known gap of path rules",
+  "Allowed interpreters, which then run any script",
+  "Signed programs that load an attacker's DLL from their own folder",
+  "Developer machines and other broad exceptions",
+]
+verify = [
+  "As a test user, try to run an unsigned program from the Downloads and temp folders.",
+  "Try the built-in programs on Microsoft's list of App Control bypasses.",
+  "Count exceptions per role, before and after.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Software the inventory missed stops running, and so do updaters that drop new files. Audit mode and trusting the software distribution tool as a managed installer reduce the surprises."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "ransomware"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "block-internet-macros"
+title = "Block macros in files from the internet"
+layer = "execution"
+strategy = "restrict"
+summary = "Block macros in Office files that come from the internet, by policy, and keep exceptions few and documented."
+removes = "Macros as a way in through downloaded and mailed documents."
+remains = "Macros in files from internal sources, and other active content in documents."
+routes_around = [
+  "Files that lose their internet mark, for example inside some archive and disk image formats",
+  "Locations the policy trusts, where users copy files to",
+  "Other active content, such as scripts in shortcut or HTML application files",
+]
+verify = ["On a test machine, open a downloaded document with a harmless macro and confirm it is blocked."]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Business processes that still depend on macros in files from outside."
+owner = "Client team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["ransomware", "initial access"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "block-risky-attachments"
+title = "Block risky attachment types in mail"
+layer = "execution"
+strategy = "restrict"
+summary = "At the mail gateway, block attachments that run code or hide it: executables, scripts, shortcuts, HTML applications, disk images such as ISO and VHD, and archives the gateway can't inspect, such as password-protected ones."
+removes = "Mail as a way to deliver a file that runs code with one double-click, for everyone who receives mail through the gateway."
+remains = "Mail itself stays open as a delivery channel. Links to downloads, documents with active content and file types that aren't on the list still arrive."
+routes_around = [
+  "Links to file-sharing services that host the same files",
+  "HTML attachments that assemble a file in the browser, known as HTML smuggling",
+  "Chat, collaboration and file-sharing channels that the gateway doesn't see",
+  "Mail that reaches mailboxes without passing the gateway, for example sent directly to the cloud mail service",
+]
+verify = [
+  "From an external test account, send each blocked type, also inside a zip file and renamed, and check what arrives.",
+  "Check that mail sent straight to the cloud mail service, around the gateway, is rejected or filtered the same way.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Partners who send installers, disk images or encrypted archives by mail need another way, such as a file transfer service."
+owner = "Collaboration platform team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access", "ransomware"]
+link = "layers/execution/README.md"
+
+# ---------------------------------------------------------------------------
+# Isolate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "sandbox-risky-input"
+title = "Process files from outside in a disposable sandbox"
+layer = "execution"
+strategy = "isolate"
+summary = "Parse, convert and scan files that come from outside, such as uploads, attachments in a ticket system or supplier documents, in a short-lived environment without network access, credentials or access to other data. Pass only the converted result back."
+removes = "The path from a flaw in a document, image or archive parser to the application server, its credentials and its data."
+remains = "The sandbox and the converted results that the application still processes. A parser flaw now runs code in an environment that is thrown away after the job."
+routes_around = [
+  "Previews, thumbnails and search indexers that still open the original file on the application server",
+  "Other ways files arrive, such as mail import or an API that skips the sandbox",
+  "Sandboxes that keep network access or a mounted credential for convenience",
+  "Kernel flaws that let code leave a container-based sandbox",
+]
+verify = [
+  "Trace each path by which an external file reaches a parser, and check that it runs in the sandbox.",
+  "From inside the sandbox, try to reach the network, the application's data and any credentials.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Processing takes longer and needs its own capacity. Features such as live previews have to be rebuilt around the sandbox."
+owner = "Application owners"
+leverage = ["holds-under-pressure"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access", "data theft"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "isolate-unknown-websites"
+title = "Open unknown websites in an isolated browser"
+layer = "execution"
+strategy = "isolate"
+summary = "Send visits to uncategorized, newly registered and other risky sites to a browser that runs in a separate, disposable environment, for example a remote browser isolation service or a browser in a virtual machine. Users see the page, but its code doesn't run on their device."
+removes = "Browser exploits and drive-by downloads from those sites as a way onto the device."
+remains = "Sites in allowed categories, which still open in the local browser. Users can still type credentials into a phishing page and take downloads out if the policy allows it."
+routes_around = [
+  "Compromised sites in allowed categories",
+  "Devices and browsers that don't use the proxy or the isolation policy",
+  "Downloads that users may take out of the isolated session",
+  "Links opened in programs that embed their own browser engine",
+]
+verify = [
+  "From a managed client, open a test page on an uncategorized domain and check where its code runs.",
+  "Count devices that reach the web without the policy.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Some sites render or behave differently, and uploads and downloads need rules."
+owner = "Security team"
+leverage = []
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "disposable-dev-environments"
+title = "Run outside code in disposable developer environments"
+layer = "execution"
+strategy = "isolate"
+also = [["trust", "isolate"]]
+summary = "Let developers and coding agents install packages, build unfamiliar repositories and try downloaded tools in disposable containers or virtual machines without long-lived credentials, instead of on the workstation with the developer's keys and sessions."
+removes = "The developer's SSH keys, cloud credentials, browser sessions and other projects as loot for a malicious package, build script or repository."
+remains = "Whatever the environment is given: the project's source code and any token needed for the task. The workstation stays a target for other attacks."
+routes_around = [
+  "Developers who keep installing and running code on the workstation",
+  "Tools that forward the developer's SSH agent or Git credentials into the environment by default",
+  "Long-lived tokens copied into the environment for convenience",
+  "Environments that are reused for weeks and collect credentials",
+]
+verify = [
+  "From inside a development environment, list the credentials, sockets and mounted folders that code can read.",
+  "Count developers who still run package installs on their workstation, for example from endpoint telemetry.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Developers lose some speed and local tooling. Environments need fast start-up and enough capacity, or people go back to the workstation."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["supply chain", "data theft"]
+link = "layers/execution/README.md"
+
+# ---------------------------------------------------------------------------
+# Choke Points
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "admit-signed-images"
+title = "Admit only signed images from your own registry"
+layer = "execution"
+strategy = "choke-points"
+details_idea = true
+also = [["trust", "choke-points"]]
+summary = "In Kubernetes, use an admission policy that rejects pods whose images don't come from the internal registry, aren't referenced by digest or lack a valid signature from the build pipeline. Configure it to reject when it can't decide."
+removes = "Public images and images built outside the pipeline as a way to run code in the cluster, for anyone who can create workloads but can't change the policy."
+remains = "Everything the pipeline signs, including a compromised dependency built into an image. Cluster administrators can change or exempt the policy."
+routes_around = [
+  "Namespaces exempted from the policy, such as system namespaces",
+  "Cluster administrators and anyone else who can edit the admission policy",
+  "Containers started directly on a node, outside the cluster's API",
+  "A policy that lets pods through when its webhook is unavailable",
+  "Other clusters and container services that don't enforce the policy",
+]
+verify = [
+  "In each namespace, try to deploy an unsigned image from a public registry with a test account that can create pods.",
+  "List the exemptions and who can change the policy.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Third-party images and operators have to be mirrored and signed, or allowed by name. A broken signing step stops deployments."
+owner = "Platform team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-developer-account", "supplier-account"]
+scenarios = ["supply chain", "persistence"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "signed-serverless-deploys"
+title = "Deploy serverless functions only signed, from the pipeline"
+layer = "execution"
+strategy = "choke-points"
+summary = "Where the platform supports it, such as AWS Lambda, require a valid code signature for function code and let only the pipeline sign. Take the right to change function code directly away from everyday developer roles."
+removes = "Direct changes to production function code with a stolen developer key or console session."
+remains = "The pipeline and its signing rights, which become the target. Function configuration, such as environment variables and permissions, can still change without a signature."
+routes_around = [
+  "Roles that can remove the signing requirement from a function",
+  "Function types or platforms the signature check doesn't cover",
+  "Code that the function loads at runtime from outside the signed package, such as from a bucket",
+  "Functions created in accounts or projects outside the managed ones",
+]
+verify = [
+  "With a developer test role, try to upload unsigned code to a production function.",
+  "List the roles that can change a function's signing configuration.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Quick fixes in the console are no longer possible. Every change goes through the pipeline."
+owner = "Platform team"
+leverage = []
+starting_points = ["compromised-developer-account"]
+scenarios = ["supply chain", "persistence"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "signed-admin-scripts"
+title = "Run administrative PowerShell only from signed scripts"
+layer = "execution"
+strategy = "choke-points"
+summary = "Sign approved administrative scripts through one internal signing service and use an App Control policy that runs everything else in PowerShell's Constrained Language Mode. The execution policy alone is not a security boundary."
+removes = "Full PowerShell, with access to .NET and the Windows API, for scripts that an attacker writes or downloads on the systems the policy covers."
+remains = "Signed scripts, which run with full access, and interactive PowerShell in Constrained Language Mode. The signing service becomes a target."
+routes_around = [
+  "PowerShell 2.0 where it is still installed, which has no Constrained Language Mode",
+  "Other interpreters on the same system",
+  "Signed scripts that run code passed to them as parameters",
+  "A stolen or misused signing certificate",
+]
+verify = [
+  "On a covered server, open PowerShell as a test administrator and check $ExecutionContext.SessionState.LanguageMode.",
+  "Try to run an unsigned script that calls a .NET method.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Admin scripts and vendor tools that aren't signed or don't work in Constrained Language Mode break. Each one needs signing or a rewrite."
+owner = "Server team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/execution/README.md"
+
+# ---------------------------------------------------------------------------
+# Substitute
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "browser-only-endpoints"
+title = "Give browser-only roles a minimal managed device"
+layer = "execution"
+strategy = "substitute"
+details_idea = true
+summary = "For roles that work entirely in web applications, replace the general-purpose desktop with a minimal managed system that runs a browser and little else, such as a managed ChromeOS device or a locked-down kiosk configuration. Allow only reviewed extensions and require phishing-resistant sign-in."
+removes = "Desktop software, its update channels and most ways to run downloaded programs, on those devices."
+remains = "The browser, its extensions and every web application the user can reach. A stolen session works as before."
+routes_around = [
+  "Users who keep their old desktop for one remaining application",
+  "Remote desktops and virtual applications that bring a full desktop back",
+  "Web applications that offer the same powers as the desktop tools they replace",
+]
+verify = [
+  "Count users in the target roles who still work on a general-purpose desktop.",
+  "On a test device, try to download and run a program, and to install an extension that isn't on the list.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Printing, peripherals and the last desktop application need answers. Users notice the change."
+owner = "Client team"
+leverage = ["removes-class"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "ransomware"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "scripts-open-in-notepad"
+title = "Open script files in Notepad"
+layer = "execution"
+strategy = "substitute"
+summary = "Associate script file types such as .js, .vbs and .hta with Notepad instead of the script hosts."
+removes = "Script files that run when a user double-clicks them."
+remains = "The script hosts themselves, which other programs can still call."
+routes_around = [
+  "Scripts started by other programs or by shortcuts",
+  "File types that are not on the list",
+]
+verify = ["On a test machine, double-click a harmless test script of each type."]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Logon and administration scripts that rely on the default association."
+owner = "Client team"
+leverage = ["quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "flatten-inbound-documents"
+title = "Deliver flattened copies of documents from outside"
+layer = "execution"
+strategy = "substitute"
+summary = "Convert Office and PDF files from outside into copies without macros, scripts and embedded objects, for example with content disarm and reconstruction at the mail gateway or upload portal. Keep the original available on request after a review."
+removes = "Active content in documents from outside as a way to run code, for the users who receive the flattened copy."
+remains = "Mail and uploads stay open as delivery channels. The release process for originals and flaws in the program that opens the flattened file remain."
+routes_around = [
+  "Requests to release the original, which an attacker can ask the recipient to make",
+  "File types the converter doesn't handle and passes through",
+  "Documents fetched through links instead of attached",
+  "Channels that skip the converter, such as chat",
+]
+verify = [
+  "Send a test document with a harmless macro and an embedded object through each channel and inspect what arrives.",
+  "Count released originals per month and who approved them.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Complex documents can lose formatting or form fields. Teams that exchange files with macros need a release path."
+owner = "Collaboration platform team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access"]
+link = "layers/execution/README.md"
+
+# ---------------------------------------------------------------------------
+# Limit Time
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "expire-execution-exceptions"
+title = "Give every execution exception an end date"
+layer = "execution"
+strategy = "limit-time"
+details_idea = true
+summary = "Record each exception to allowlisting, macro blocking and script restrictions with an owner and an end date. Remove it automatically when the date passes, unless the owner renews it with a reason."
+removes = "Exceptions that outlive their purpose: the old trusted folder, the macro location of a finished project, the developer machine exempted for a migration."
+remains = "Current exceptions, and the people who can renew them."
+routes_around = [
+  "Exceptions made outside the system that tracks them, such as a local policy on one machine",
+  "Renewals without review",
+  "Broad exceptions that are easier to renew than to narrow",
+]
+verify = [
+  "Count exceptions without an end date, and their age, before and after.",
+  "Pick an expired exception and test that it no longer works.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "A business process can stop when an exception expires unnoticed. Warn the owner before the date."
+owner = "Security team"
+leverage = []
+starting_points = []
+scenarios = ["initial access", "persistence"]
+link = "layers/execution/README.md"
+
+[[measure]]
+id = "replace-running-workloads"
+title = "Replace running workloads from their images on a schedule"
+layer = "execution"
+strategy = "limit-time"
+summary = "Redeploy containers and server instances from their images regularly, for example weekly, instead of keeping them running for months, and don't let anyone change running instances by hand."
+removes = "Code an attacker placed inside a running workload, such as a web shell or a modified program, at the next replacement."
+remains = "Everything outside the workload: images, registries, pipelines, data volumes and credentials the attacker took. The flaw that let them in is still there in the new instance."
+routes_around = [
+  "Persistent volumes and shared storage that survive the replacement",
+  "A poisoned image or pipeline that brings the attacker's code back",
+  "Long-lived instances exempted because they are hard to rebuild",
+  "An attacker who comes back through the same flaw",
+]
+verify = [
+  "Count running instances by age, before and after.",
+  "Place a harmless marker file in a running test instance and check that it is gone after the next replacement.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Stateful workloads need their state moved out of the instance first. Replacements must not cause downtime."
+owner = "Platform team"
+leverage = []
+starting_points = []
+scenarios = ["persistence"]
+link = "layers/execution/README.md"

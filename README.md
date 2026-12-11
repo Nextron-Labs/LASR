@@ -6,6 +6,8 @@ LASR (say "laser") helps teams map their own environment and find changes that r
 
 LASR is a map, not a standard. It gives teams questions for developing their own measures. It doesn't assign a hardening level and doesn't expect an entry in every field.
 
+**Slides:** [view the LASR deck in Figma](https://www.figma.com/deck/w2ZaH8APvreCnK2hjZc40K)
+
 ## The poster
 
 <picture>
@@ -14,6 +16,8 @@ LASR is a map, not a standard. It gives teams questions for developing their own
 </picture>
 
 Vector versions: [dark](poster/lasr-poster-dark.svg) · [light](poster/lasr-poster-light.svg)
+
+Landscape: [dark PNG](poster/lasr-poster-landscape-dark.png) · [light PNG](poster/lasr-poster-landscape-light.png) · [dark SVG](poster/lasr-poster-landscape-dark.svg) · [light SVG](poster/lasr-poster-landscape-light.svg)
 
 Each layer has its own color, so people can remember a layer by its color as well as by its name, the way parking garages color-code their floors.
 
@@ -83,6 +87,15 @@ One illustrative idea for each combination. Whether a measure helps depends on t
 
 ## Using LASR in a workshop
 
+**[Download the workshop template (Excel)](workshop/lasr-workshop-template.xlsx?raw=true)**: start your workshop from this workbook instead of a blank sheet.
+
+- **Scope:** agree on the system, the starting access and the business capability it has to provide.
+- **Map:** the nine layers and six strategies in the LASR colors, with the measures in every cell. The last row of each layer counts your tasks per cell, so gaps show at a glance.
+- **Tasks:** one row per change you decide on, with layer and strategy, the LASR measure it builds on, your priority, who is responsible, the target date, the status and how you'll check the result.
+- **Measures:** every measure with what it removes, what remains, the ways around it and how to verify it.
+
+Fill in the light yellow cells. A shortlist exported from the interactive map has the same columns as the Tasks sheet, so its rows paste straight in.
+
 The [workshop guide](workshop/README.md) describes the six steps, how to compare measures by effect, effort and time to effect, and how to mark priorities without a fixed ranking. Use the [blank matrix](workshop/blank-matrix.md) and one [measure card](workshop/measure-card.md) per proposed change. The [examples](examples/README.md) show worked cases.
 
 ## What LASR is and isn't
@@ -97,12 +110,16 @@ Defensive Minimalism is the principle. LASR is the working name of a model that 
 
 ```text
 model/lasr.toml     the model: layers, questions, colors, strategies, example ideas
+model/measures/     measures for the interactive map, one file per layer
 layers/             one page per layer, with a color banner
 strategies/         one page per strategy
 examples/           worked examples across layers
-workshop/           workshop guide, blank matrix, measure card
-poster/             generated poster, dark and light, SVG and PNG
+workshop/           workshop guide, spreadsheet template, blank matrix, measure card
+poster/             generated poster, portrait and landscape, dark and light, SVG and PNG
 tools/build.py      generates the poster, banners and tables from the model
+tools/build_site.py generates the data for the interactive map
+tools/build_workshop.py generates the workshop template
+site/               the interactive map, a static page without dependencies
 ```
 
 ## Building
@@ -114,6 +131,36 @@ python3 tools/build.py
 ```
 
 This regenerates the poster, the layer banners and the tables in this README, the strategy pages and the blank matrix. It also checks that every layer page explains each idea from the model. It needs Python 3.11 or later and nothing else. PNG rendering uses `rsvg-convert` from librsvg if it is installed.
+
+### The interactive map
+
+The map in `site/` reads `site/data.js`, which is generated from the model and the measures and isn't committed. Build it, then open `site/index.html` in a browser:
+
+```bash
+python3 tools/build_site.py
+```
+
+`--check` only validates the measures. `--preview` also includes cases whose source hasn't agreed to publication yet: use it locally, never for the published site.
+
+To share the map before the site is public, for example for feedback, build it as one file:
+
+```bash
+python3 tools/build_site.py --bundle
+```
+
+This writes `dist/lasr-map.html`, about 440 KB, which isn't committed. It holds the styles, the data, the code and the workshop template. It opens from disk with a double-click, and needs no server and no network. Its label reads "Preview" with the build date, so feedback can name the version it refers to. It never includes unconfirmed cases: `--bundle` refuses to run with `--preview`. The "Read more on GitHub" links work only for people with access to the repository.
+
+The workflow in `.github/workflows/pages.yml` validates every pull request that touches the model, the measures or the site. After a merge to `main` it publishes the map to GitHub Pages, but only while the repository is public. To turn this on once, set Settings → Pages → Source to "GitHub Actions".
+
+### The workshop template
+
+`workshop/lasr-workshop-template.xlsx` is generated from the model and the measures:
+
+```bash
+python3 tools/build_workshop.py
+```
+
+This one script needs `openpyxl` (`pip install openpyxl`). The workbook is committed, so nobody needs Python to use it. Rebuild it after changing the model or the measures, then run `tools/build_site.py`, which copies it next to the map for download.
 
 ## Status and open questions
 

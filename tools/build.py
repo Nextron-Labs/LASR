@@ -7,7 +7,8 @@ Usage:
     python3 tools/build.py --check    only check the pages against the model
 
 Writes:
-    poster/lasr-poster-{dark,light}.svg (+ .png at 2x)
+    poster/lasr-poster-{dark,light}.svg (+ .png at 2x), portrait
+    poster/lasr-poster-landscape-{dark,light}.svg (+ .png at 2x)
     layers/<id>/banner-{dark,light}.svg
     generated sections in README.md, strategies/*.md and workshop/blank-matrix.md, between <!-- lasr:begin X --> and <!-- lasr:end X -->
 
@@ -265,6 +266,143 @@ def poster(theme):
 
 
 # ---------------------------------------------------------------------------
+# Poster, landscape: the layer table on the left, a sidebar on the right
+# ---------------------------------------------------------------------------
+
+LW, LH = round(1600 * 2 ** 0.5), 1600     # A-series landscape, same scale as the portrait
+L_MAIN_R = 1620                           # right edge of the layer table
+L_SIDE_X = 1700                           # left edge of the sidebar
+L_COL_NAME, L_COL_Q, L_COL_COV, L_COL_EX = 212, 490, 840, 1232
+L_W_NAME, L_W_Q, L_W_COV = 250, 320, 360
+L_TABLE_TOP, L_TABLE_BOTTOM = 282, 1500
+
+
+def lines_at(x, top, lines, size, lh, fill, weight=400):
+    """Lines from a top edge. Returns svg elements and the top edge below the block."""
+    cap = 0.72 * size
+    out = [text(x, top + cap + i * lh, line, size, fill, weight=weight) for i, line in enumerate(lines)]
+    return out, top + cap + (len(lines) - 1) * lh
+
+
+def poster_landscape(theme):
+    th = THEMES[theme]
+    side_w = LW - M - L_SIDE_X
+    rows = []
+    for layer in LAYERS:
+        name = wrap(layer["name"], 30, L_W_NAME, bold=True)
+        question = wrap(layer["question"], 24, L_W_Q)
+        covers = wrap(layer["covers"], 19, L_W_COV)
+        need = max((len(name) - 1) * 35 + 22, (len(question) - 1) * 31 + 17,
+                   (len(covers) - 1) * 26 + 14, 2 * 34 + 15)
+        rows.append((layer, name, question, covers, need + 36))
+
+    avail = L_TABLE_BOTTOM - L_TABLE_TOP - ROW_GAP * (len(rows) - 1)
+    natural = sum(r[4] for r in rows)
+    height = LH
+    if natural <= avail:  # give the spare room to the rows
+        extra = (avail - natural) / len(rows)
+        rows = [r[:4] + (r[4] + extra,) for r in rows]
+        table_bottom = L_TABLE_BOTTOM
+    else:
+        height = round(LH + natural - avail)
+        table_bottom = L_TABLE_BOTTOM + natural - avail
+
+    desc = (f"{META['name']}, {META['title']}, landscape: {len(LAYERS)} layers from "
+            f"{LAYERS[0]['name']} at the top to {LAYERS[-1]['name']} at the bottom, each with its own color, "
+            "its question, what it covers and three example reductions, and six strategies: "
+            + ", ".join(f"{s['name']} ({s['prompt']})" for s in STRATEGIES) + ".")
+    p = svg_open(LW, height, f"{META['name']} - {META['title']}", desc)
+    p.append(f'<rect width="{LW}" height="{height}" fill="{th["bg"]}"/>')
+
+    # rainbow mark, red to violet, and status chip
+    head_top = 56
+    for i, layer in enumerate(reversed(LAYERS)):
+        p.append(f'<rect x="{M + i * 36}" y="{head_top}" width="30" height="8" fill="{layer["color"][theme]}"/>')
+    chip = META["status"].upper()
+    cw = len(chip) * 15 * 0.6 + len(chip) * 1.6 + 36
+    p.append(f'<rect x="{LW - M - cw:.1f}" y="{head_top - 14}" width="{cw:.1f}" height="38" rx="19" fill="none" '
+             f'stroke="{th["muted"]}" stroke-width="1.5"/>')
+    p.append(mono_label(LW - M - cw / 2, head_top + 10, chip, th["muted"], anchor="middle"))
+
+    # title block
+    p.append(text(M, 196, META["name"], 124, th["text"], weight=700))
+    tx = M + width(META["name"], 124, bold=True) + 40
+    p.append(text(tx, 150, META["title"], 44, th["text"], weight=700))
+    p.append(text(tx, 194, META["subtitle"], 26, th["muted"]))
+
+    # column headers and layer rows
+    hy = L_TABLE_TOP - 26
+    for x, label in ((M, "Layer"), (L_COL_Q, "Question"), (L_COL_COV, "What it covers"),
+                     (L_COL_EX, "Example reductions")):
+        p.append(mono_label(x, hy, label, th["muted"]))
+    y = L_TABLE_TOP
+    row_w = L_MAIN_R - M
+    for layer, name, question, covers, rh in rows:
+        col = layer["color"][theme]
+        mid = y + rh / 2
+        p.append(f'<rect x="{M}" y="{y:.1f}" width="{row_w}" height="{rh:.1f}" rx="6" fill="{th["card"]}"/>')
+        p.append(f'<rect x="{M}" y="{y:.1f}" width="{row_w}" height="{rh:.1f}" rx="6" fill="{col}" '
+                 f'fill-opacity="{th["tint"]}" stroke="{col}" stroke-opacity="0.35"/>')
+        p.append(f'<path d="M{M + 6} {y:.1f} H{M + TAB} V{y + rh:.1f} H{M + 6} Q{M} {y + rh:.1f} {M} {y + rh - 6:.1f} '
+                 f'V{y + 6:.1f} Q{M} {y:.1f} {M + 6} {y:.1f} Z" fill="{col}"/>')
+        p.append(icon(layer["id"], M + (TAB - 52) / 2, mid - 26, 52, th["on_color"], col))
+        p += text_block(L_COL_NAME, mid, name, 30, 35, col, weight=700)
+        p += text_block(L_COL_Q, mid, question, 24, 31, th["text"])
+        p += text_block(L_COL_COV, mid, covers, 19, 26, th["muted"])
+        ex_top = mid - 34
+        for i, sid in enumerate(layer["poster"]):
+            cy = ex_top + i * 34
+            p.append(glyph(sid, L_COL_EX, cy - 10, 20, col))
+            p.append(text(L_COL_EX + 34, cy + 7, layer["ideas"][sid], 20, th["body"]))
+        y += rh + ROW_GAP
+
+    # sidebar: how to use it, the six questions, and the reading note
+    sx = L_SIDE_X
+    p.append(mono_label(sx, hy, "How to use it", th["muted"]))
+    els, top = lines_at(sx, L_TABLE_TOP, wrap(META["intro"], 23, side_w), 23, 31, th["text"])
+    p += els
+    els, top = lines_at(sx, top + 26, wrap(META["start"], 21, side_w), 21, 29, th["body"])
+    p += els
+
+    note = wrap(META["note"], 19, side_w - 48)
+    name_note = wrap(META["name_note"], 18, side_w - 48)
+    box_h = 26 + (len(note) - 1) * 26 + 14 + 22 + (len(name_note) - 1) * 24 + 13 + 26 + 4
+    box_top = table_bottom - box_h
+
+    # the six questions share the room between the reading text and the note box
+    top += 64
+    p.append(mono_label(sx, top, "Six questions for every layer", th["muted"]))
+    top += 34
+    prompts = [wrap(s["prompt"], 20, side_w - 50) for s in STRATEGIES]
+    item_h = [40 + 0.72 * 20 + (len(pl) - 1) * 27 for pl in prompts]
+    gap = (box_top - 48 - top - sum(item_h)) / (len(STRATEGIES) - 1)
+    if gap < 24:
+        print(f"warning: landscape {theme} sidebar is tight (gap {gap:.0f})")
+    gap = min(max(gap, 24), 80)
+    for s, pl, ih in zip(STRATEGIES, prompts, item_h):
+        p.append(glyph(s["id"], sx, top, 30, th["text"]))
+        p.append(text(sx + 50, top + 24, s["name"], 27, th["text"], weight=700))
+        p += lines_at(sx + 50, top + 40, pl, 20, 27, th["muted"])[0]
+        top += ih + gap
+
+    p.append(f'<rect x="{sx}" y="{box_top:.1f}" width="{side_w}" height="{box_h:.1f}" rx="6" fill="{th["card"]}" '
+             f'stroke="{th["stroke"]}"/>')
+    els, nb = lines_at(sx + 24, box_top + 26, note, 19, 26, th["body"])
+    p += els
+    els, _ = lines_at(sx + 24, nb + 22, name_note, 18, 24, th["muted"])
+    p += els
+
+    # footer
+    foot = height - 70
+    p.append(f'<line x1="{M}" y1="{foot}" x2="{LW - M}" y2="{foot}" stroke="{th["stroke"]}"/>')
+    p.append(text(M, foot + 38, META["disclaimer"], 16, th["muted"]))
+    p.append(text(LW - M, foot + 38, f"{META['repo']} · {META['date']}", 16, th["muted"], family=MONO,
+                  anchor="end"))
+    p.append("</svg>")
+    return "\n".join(p) + "\n"
+
+
+# ---------------------------------------------------------------------------
 # Layer banners for the repository pages
 # ---------------------------------------------------------------------------
 
@@ -398,10 +536,11 @@ def main(argv):
     out = ROOT / "poster"
     out.mkdir(exist_ok=True)
     for theme in THEMES:
-        svg = out / f"lasr-poster-{theme}.svg"
-        svg.write_text(poster(theme), encoding="utf-8")
-        if want_png:
-            render_png(svg)
+        for svg, content in ((out / f"lasr-poster-{theme}.svg", poster(theme)),
+                             (out / f"lasr-poster-landscape-{theme}.svg", poster_landscape(theme))):
+            svg.write_text(content, encoding="utf-8")
+            if want_png:
+                render_png(svg)
         for layer in LAYERS:
             d = ROOT / "layers" / layer["id"]
             d.mkdir(parents=True, exist_ok=True)

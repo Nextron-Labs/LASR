@@ -1,0 +1,451 @@
+# Measures for the data layer. Format: see README.md in this folder.
+
+# --- Eliminate --------------------------------------------------------------
+
+[[measure]]
+id = "delete-unused-data"
+title = "Delete data sets nobody uses"
+layer = "data"
+strategy = "eliminate"
+details_idea = true
+summary = "Find databases of retired applications, migration dumps, old exports and storage buckets that nobody has read for a long time. Confirm with the owner, then delete them along with their replicas and snapshots."
+removes = "Data that can leak, be encrypted or be used for extortion without serving any purpose. Whoever reaches the storage finds nothing to take."
+remains = "Data in use, and copies in backups until they age out. Data sets without a known owner are the hardest to delete and often the least protected."
+routes_around = [
+  "Backups and snapshots that still hold the deleted data",
+  "Copies in analytics platforms, test systems and on laptops",
+  "Data sets nobody knows about, because there is no inventory",
+  "Exports sent to suppliers",
+]
+verify = [
+  "Count data stores and buckets without an owner, or without reads in a set period, before and after.",
+  "Confirm that the deleted data is gone from replicas and snapshots, and note when the backups that hold it expire.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Deletion is final once the backups age out. Check legal holds and retention duties first."
+owner = "Data owners"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["data theft", "extortion", "ransomware"]
+link = "layers/data/README.md#eliminate"
+
+[[measure]]
+id = "collect-less"
+title = "Stop collecting fields nobody needs"
+layer = "data"
+strategy = "eliminate"
+summary = "Review forms, imports and APIs for personal and sensitive fields that no process uses, such as full birth dates or copies of identity documents, and stop collecting and storing them. Where a check is needed, keep its result instead of the document."
+removes = "Future copies of that data in every database, log, backup and export downstream. What was never stored can't be stolen from any of them."
+remains = "Records collected before the change, and the fields that are actually needed. The check results that replace documents still need protection."
+routes_around = [
+  "Historical records that still hold the old fields",
+  "Free-text fields and attachments where people enter the same data anyway",
+  "Suppliers and integrations that keep collecting it on your behalf",
+]
+verify = [
+  "List the fields collected per process and the ones no process reads, before and after.",
+  "Search new records, logs and exports for the removed fields.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Processes that used a field without anyone knowing break. Some fields are required by law and must stay."
+owner = "Application owners"
+leverage = []
+starting_points = []
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#eliminate"
+
+[[measure]]
+id = "keep-secrets-out-of-logs"
+title = "Keep tokens, passwords and personal data out of logs"
+layer = "data"
+strategy = "eliminate"
+summary = "Configure logging libraries, proxies and log pipelines to drop or mask request bodies, authorization headers, session cookies, passwords and personal fields before they are written or shipped."
+removes = "A copy of secrets and personal data in every log store, which many developers and operators can usually read and which is often kept for a long time. A compromised account with log access no longer finds working session tokens or API keys there."
+remains = "What the logs need for operations and security. Older logs keep their contents until they age out, and masking rules miss fields added later."
+routes_around = [
+  "Log data written before the change",
+  "Debug logging switched on during an incident",
+  "Error messages and stack traces that include request data",
+  "Logs of third-party products and SaaS services you don't configure",
+]
+verify = [
+  "Search log stores for token, password and card number patterns, before and after.",
+  "Send test requests with marker values in headers and bodies, and check where the markers appear.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Troubleshooting gets harder without full requests. Investigators may need a separate, short-lived way to capture details."
+owner = "Application owners"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["data theft", "lateral movement", "privilege escalation"]
+link = "layers/data/README.md#eliminate"
+
+# --- Restrict ---------------------------------------------------------------
+
+[[measure]]
+id = "separate-bulk-export"
+title = "Make bulk export a separate permission"
+layer = "data"
+strategy = "restrict"
+details_idea = true
+summary = "In CRM, HR, ERP and reporting tools, separate the right to view records from the right to export them in bulk. Grant export to few roles, and limit the volume and rate of exports through the interface and the API."
+removes = "Bulk export for most accounts. A compromised sales or support account can look up records one by one, but can't pull the whole customer base in one request."
+remains = "Access to single records for everyone who needs it, which an agent can still automate slowly, and full exports for the roles that keep the permission."
+routes_around = [
+  "APIs and integrations with their own, unlimited export",
+  "Reports and dashboards that can be downloaded",
+  "Scripts that page through records one at a time below the rate limit",
+  "Administrators and service accounts with full access",
+]
+verify = [
+  "With a test account for a standard role, try a full export through the interface, the reporting tool and the API.",
+  "Count the accounts with export permission, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Analysts and managers who exported regularly need another way, such as a scheduled report with only the fields they use."
+owner = "Application owners"
+leverage = []
+starting_points = ["compromised-employee-account", "supplier-account"]
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#restrict"
+
+[[measure]]
+id = "block-public-storage"
+title = "Block public access to cloud storage for whole accounts"
+layer = "data"
+strategy = "restrict"
+summary = "Turn on the settings that block anonymous access to object storage for whole accounts, such as S3 Block Public Access, the Azure setting that disallows anonymous blob access, and public access prevention in Google Cloud. Enforce them through organization policies so new accounts and projects inherit them."
+removes = "Anonymous reads of buckets and containers made public by mistake. An anonymous internet user who guesses or finds a bucket name gets nothing."
+remains = "Access for authenticated identities, and pre-signed URLs or shared access signatures, which keep working. Buckets that must be public, for example for website assets, need a documented exception, ideally in a separate account."
+routes_around = [
+  "Pre-signed URLs and shared access signatures with long lifetimes",
+  "Public exceptions that collect other data over time",
+  "Snapshots, machine images and database backups shared publicly or with other accounts, which have their own settings",
+  "Storage at other providers or in accounts outside the organization",
+]
+verify = [
+  "From outside, without credentials, try to list and read each bucket and container, before and after.",
+  "Check the setting in every account, subscription and project, including new ones.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Sites and downloads served straight from a public bucket stop working until they move behind a content delivery network or get an exception."
+owner = "Platform team"
+leverage = ["removes-class", "one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#restrict"
+
+[[measure]]
+id = "no-standing-production-data-access"
+title = "Remove developers' standing read access to production data"
+layer = "data"
+strategy = "restrict"
+also = [["data", "limit-time"]]
+summary = "Take permanent read access to production databases, buckets and data warehouses away from developer and operator accounts. Grant it for a specific task and a limited time, with approval and logging."
+removes = "Production data within reach of every developer account. A compromised developer account or laptop no longer reads customer data directly."
+remains = "The applications' own service identities, which read production data all the time, and approved temporary access. Whoever can deploy code can still reach the data through the application."
+routes_around = [
+  "Service account credentials in configuration files, CI variables or on developer machines",
+  "Read replicas, analytics copies and backups with broader access",
+  "Debug endpoints and admin features of the application that return data",
+  "Emergency accounts that are used routinely",
+]
+verify = [
+  "List the identities with standing read access to production data stores, before and after.",
+  "With a developer test account, try to connect to production databases and read buckets directly.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Debugging production problems takes longer. The approval path has to work at night as well."
+owner = "Platform team"
+leverage = []
+starting_points = ["compromised-developer-account"]
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#restrict"
+
+# --- Isolate ----------------------------------------------------------------
+
+[[measure]]
+id = "backups-off-file-shares"
+title = "Move backups, dumps and machine images off file shares"
+layer = "data"
+strategy = "isolate"
+details_idea = true
+summary = "Find database dumps, backup files, exported mailboxes and virtual machine images on file shares and NAS systems. Move what must be kept into the backup system and delete the rest."
+removes = "Whole data sets readable through an ordinary share, including backups of domain controllers that hold the password hashes of every domain account. A compromised employee account no longer finds them in a share sweep."
+remains = "The backup system and its accounts. Teams that need a copy for a migration or a test need a way to get one that doesn't end up on a share again."
+routes_around = [
+  "New dumps that administrators drop on shares for a migration or a test",
+  "Backup jobs that use a share as their target",
+  "Personal and team cloud drives",
+  "Shares on appliances and NAS systems outside the server inventory",
+]
+verify = [
+  "Search all reachable shares for backup, dump and disk image files, such as .bak, .sql, .vhdx and .vmdk, and count them before and after.",
+  "With an ordinary domain account, check that no backup or image of a domain controller is readable.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Ad hoc restores and test copies that relied on the share need a new path through the backup team."
+owner = "Backup team"
+leverage = ["quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "data theft", "privilege escalation"]
+link = "layers/data/README.md#isolate"
+
+[[measure]]
+id = "backups-out-of-domain"
+title = "Take backup systems out of the domain"
+layer = "data"
+strategy = "isolate"
+summary = "Run backup servers and backup storage outside the Windows domain, with their own accounts, so that domain administrator rights don't reach them."
+removes = "The path from a compromised domain to the backups. Whoever reaches domain admin can no longer delete or encrypt the backups with the same credentials."
+remains = "The backup system's own accounts and management interfaces. They need strong authentication and their own monitoring."
+routes_around = [
+  "Backup copies on file shares or domain-joined storage",
+  "Backup consoles that use domain sign-in",
+  "Hypervisor or storage administrators who can delete snapshots",
+]
+verify = [
+  "With a domain admin test account, try to reach, change or delete the backups.",
+  "Confirm that a restore works from the isolated system.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators can't use their domain accounts on these systems."
+owner = "Backup team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware"]
+link = "layers/data/README.md#isolate"
+
+[[measure]]
+id = "separate-tenant-data"
+title = "Separate customers' data by account, database or key"
+layer = "data"
+strategy = "isolate"
+summary = "Keep each customer's or business unit's data in its own cloud account, database, schema or encryption key, with credentials that reach only that compartment."
+removes = "Every tenant behind one credential. A stolen database password or a flaw in one tenant's access control reaches that tenant, not every customer."
+remains = "What all tenants share: the application code, the deployment pipeline, central administration and backups. They become the paths to every tenant."
+routes_around = [
+  "Administrator and service accounts with access to every compartment",
+  "Analytics, logging and search platforms that combine all tenants",
+  "Backups that hold all tenants under one set of credentials",
+  "A deployment pipeline that can change code for all tenants",
+]
+verify = [
+  "With the credentials of one tenant's compartment, try to read another tenant's data.",
+  "List the identities and systems that can read more than one tenant, before and after.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Operations, schema changes and reporting across tenants get more complex and more expensive."
+owner = "Application owners"
+leverage = []
+starting_points = []
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#isolate"
+
+# --- Choke Points -----------------------------------------------------------
+
+[[measure]]
+id = "data-access-service"
+title = "Serve sensitive data through one service instead of database logins"
+layer = "data"
+strategy = "choke-points"
+details_idea = true
+summary = "Give applications and people access to sensitive data through one service or API that checks purpose, applies row-level rules and logs each request. Then close direct database access for everyone who uses the service."
+removes = "Direct database logins spread across applications, scripts and desktops. A compromised application or account gets the records the service allows for its purpose, not the whole table."
+remains = "The service itself, which becomes critical, and the identities that administer the database. Requests the service allows can still be automated."
+routes_around = [
+  "Database credentials still stored in old applications, scripts and reporting tools",
+  "Read replicas, exports and analytics copies that the service doesn't cover",
+  "Database administrators and backup jobs",
+  "Network paths to the database port that don't pass through the service",
+]
+verify = [
+  "List the identities and network sources that can connect to the database directly, before and after.",
+  "From a client network, try to connect to the database port. It should fail.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Applications have to be changed to use the service. Reports and ad hoc queries need a new path."
+owner = "Application owners"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#choke-points"
+
+[[measure]]
+id = "managed-file-exchange"
+title = "Exchange files with external parties through one managed service"
+layer = "data"
+strategy = "choke-points"
+summary = "Send and receive data files with suppliers, customers and authorities through one managed file transfer service, with a folder per partner, automatic expiry and logging. Retire scattered FTP servers, ad hoc cloud shares and large email attachments."
+removes = "Many unmanaged places where exported data waits for a partner, each with its own accounts and settings. A compromised supplier account reaches its own folder, not a shared server that holds every partner's files."
+remains = "The data inside each partner's folder, and the transfer service itself. File transfer products have been the target of mass exploitation campaigns, so limit who can reach the service and patch it quickly."
+routes_around = [
+  "Email attachments and personal cloud drives, used when the service is inconvenient",
+  "Old FTP and SFTP servers that were never switched off",
+  "Integrations that push data directly to partner systems",
+  "Partner folders where files are never deleted",
+]
+verify = [
+  "Count the systems used to exchange files with partners, and the files older than the expiry, before and after.",
+  "Scan for FTP and SFTP services of the organization that answer from the internet.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Partners have to change their process and their automation. Expiry deletes files that someone forgot to collect."
+owner = "Platform team"
+leverage = []
+starting_points = ["supplier-account", "anonymous-internet-user"]
+scenarios = ["data theft", "supply chain", "extortion"]
+link = "layers/data/README.md#choke-points"
+
+# --- Substitute -------------------------------------------------------------
+
+[[measure]]
+id = "synthetic-test-data"
+title = "Use synthetic or masked data in test and staging"
+layer = "data"
+strategy = "substitute"
+details_idea = true
+summary = "Fill test, staging and development systems with generated data, or with production data that is masked irreversibly before it leaves production. Stop copying production databases into these environments."
+removes = "Real customer and employee data in environments with weaker controls, broader access and more people. An agent that reaches a test system or a developer laptop finds data that is worth nothing."
+remains = "Production itself. Masking that keeps rare values or combinations can still identify people, and test systems still hold credentials and code."
+routes_around = [
+  "Old production copies still sitting in test databases and their backups",
+  "Exceptions for debugging a production problem with real data",
+  "Masking scripts that miss new columns, free text and attachments",
+  "Test systems connected to production services or using production credentials",
+]
+verify = [
+  "Search test, staging and development databases for a set of known real records, before and after.",
+  "Count the copies of production data outside production.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Some bugs only show up with real data. Load tests need generated data of realistic size and shape."
+owner = "Application owners"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["compromised-developer-account", "compromised-employee-account", "build-runner"]
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#substitute"
+
+[[measure]]
+id = "tokenize-card-data"
+title = "Tokenize payment card data"
+layer = "data"
+strategy = "substitute"
+also = [["data", "eliminate"]]
+summary = "Replace stored card numbers with tokens from a payment provider, so your own systems never hold the real numbers."
+removes = "Card numbers in your databases, logs, backups and exports. Whoever reaches them finds tokens that are worthless outside the payment provider."
+remains = "The payment provider and the integration with it. Pages that collect card data can still be skimmed in the browser unless the provider hosts the payment fields."
+routes_around = [
+  "Card numbers that still arrive by email, phone or in support tickets",
+  "Old databases, exports and backups from before the change",
+  "Logs and analytics that captured full numbers",
+  "Payment forms on your own pages that a skimmer script can read",
+]
+verify = [
+  "Search databases, logs, backups and exports for valid card numbers before and after.",
+  "List the systems that still receive full card numbers in the payment flow.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Refunds, recurring payments and reconciliation have to work with tokens. Plan the migration with the payment provider."
+owner = "Application owners"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = []
+scenarios = ["data theft"]
+link = "layers/data/README.md#substitute"
+
+[[measure]]
+id = "pseudonymized-analytics"
+title = "Give analytics pseudonymized or aggregated data"
+layer = "data"
+strategy = "substitute"
+summary = "Feed data warehouses, reporting tools and data science work with pseudonymized identifiers and only the fields an analysis needs, or with aggregates. Keep the key that links pseudonyms to people in a separate system with few readers."
+removes = "Directly identifying personal data in the analytics platform, which usually has many readers, many integrations and broad export functions. A compromised analyst account yields records that don't name anyone."
+remains = "Pseudonymized data can still be linked back to people by combining fields, and data protection law usually still treats it as personal data. The linking key and the pipeline that applies it become sensitive."
+routes_around = [
+  "Raw tables kept in the warehouse next to the pseudonymized ones",
+  "Analysts with access to the linking key or the source systems",
+  "Free-text fields and attachments that contain names",
+  "Rare combinations of fields that identify individuals",
+]
+verify = [
+  "List the analytics tables that contain direct identifiers, before and after.",
+  "Check who can read the linking key and the raw tables.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Analyses that need to identify people need a controlled process. Joining with other data sets gets harder."
+owner = "Data owners"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#substitute"
+
+# --- Limit Time -------------------------------------------------------------
+
+[[measure]]
+id = "enforce-retention"
+title = "Enforce retention periods automatically"
+layer = "data"
+strategy = "limit-time"
+details_idea = true
+summary = "Set a retention period for each data set and let the platform delete records, files and mailboxes when it ends, through retention policies, lifecycle rules or scheduled deletion jobs. Check that deletion actually happens."
+removes = "Data older than its purpose. Whoever reaches the store finds the records of the retention period instead of everything since the system went live."
+remains = "Data within the retention period, data on legal hold, and copies in backups until they age out."
+routes_around = [
+  "Backups and archives with their own, longer retention",
+  "Copies in analytics, test systems and exports that the policy doesn't cover",
+  "Deletion jobs that fail without anyone noticing",
+  "Legal holds that are never lifted",
+]
+verify = [
+  "Count records and files older than their retention period in each store, before and after.",
+  "Check when each deletion job last ran and how much it deleted.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Deleted data is no longer available for later analysis or disputes. Legal, compliance and the data owners have to agree on the periods."
+owner = "Data owners"
+leverage = []
+starting_points = []
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#limit-time"
+
+[[measure]]
+id = "expire-temporary-copies"
+title = "Delete exports, dumps and snapshots after a fixed time"
+layer = "data"
+strategy = "limit-time"
+summary = "Put exports, ad hoc dumps and manual snapshots in places with automatic expiry, such as storage lifecycle rules or snapshot policies, so a temporary copy is deleted after days or weeks unless someone renews it."
+removes = "Temporary copies that become permanent because nobody deletes them. An agent finds this week's export, not every export since the system was built."
+remains = "Copies within their lifetime, and copies made outside the expiring locations."
+routes_around = [
+  "Exports saved to laptops, email or personal cloud drives",
+  "Snapshots and images created by hand or by other tools, outside the policy",
+  "Renewals that run without review",
+  "Copies that other accounts made through shared snapshots or pre-signed URLs before expiry",
+]
+verify = [
+  "Count exports, dumps and manual snapshots older than the limit, before and after.",
+  "Create a test export and confirm it is gone after the expiry.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Someone who needs an old export for an audit or a comparison has to ask for a new one."
+owner = "Platform team"
+leverage = []
+starting_points = []
+scenarios = ["data theft", "extortion"]
+link = "layers/data/README.md#limit-time"

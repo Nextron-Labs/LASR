@@ -1,0 +1,512 @@
+# Measures for the network layer. Format: see README.md in this folder.
+
+# ---------------------------------------------------------------------------
+# Eliminate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "spooler-off-dcs"
+title = "Switch off the Print Spooler on domain controllers"
+layer = "network"
+strategy = "eliminate"
+also = [["os", "eliminate"]]
+summary = "Domain controllers rarely print. Turn the Print Spooler service off on them and on other servers that don't print."
+removes = "A remotely reachable service with a history of critical flaws, such as PrintNightmare, on the most valuable servers of a Windows domain. It also removes a common way to make a domain controller authenticate to a system the attacker controls."
+remains = "The spooler on systems that need to print, and other interfaces that can be abused in the same way."
+routes_around = [
+  "Servers where an update or an administrator switched the spooler back on",
+  "Other RPC interfaces that can force a server to authenticate, such as the one PetitPotam uses",
+]
+verify = [
+  "Query the service state on all domain controllers.",
+  "Check again after updates.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "None on domain controllers that don't print."
+owner = "Server team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "privilege escalation"]
+link = "layers/network/README.md"
+
+[[measure]]
+id = "disable-unused-services"
+title = "Switch off services the role doesn't need"
+layer = "network"
+strategy = "eliminate"
+details_idea = true
+summary = "For each class of system, list the network services its role needs. Switch off or uninstall the rest, and check again after updates."
+removes = "Listeners that run only because a default or an old project turned them on, such as SNMP agents nobody polls, web consoles that came with installed software, or CUPS, Avahi and rpcbind on Linux servers that don't print, discover or use NFS. What is off can't be reached from any starting point."
+remains = "The services each role needs. They now carry the whole exposure of the system and need fast patching."
+routes_around = [
+  "Updates and new images that switch defaults back on",
+  "The same service on an alternative port or on IPv6",
+  "Containers that publish ports on the host",
+  "Systems outside the inventory, such as appliances and test machines",
+]
+verify = [
+  "For each class of system, compare the listening ports with the list the role needs, before and after.",
+  "Scan from a client network and count the services that answer. Repeat after major updates.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "A service that looked unused may serve a rare task, such as a yearly job or a monitoring tool. Switch off in stages and keep the change easy to undo."
+owner = "Server team"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["initial access", "lateral movement"]
+link = "layers/network/README.md#eliminate"
+
+[[measure]]
+id = "remove-unused-internet-exposure"
+title = "Remove unused internet exposure"
+layer = "network"
+strategy = "eliminate"
+summary = "List every public IP address, NAT rule, port forward and internet-facing host the organization owns, cloud resources included. Remove what nobody needs instead of leaving it filtered or forgotten."
+removes = "Forgotten test and staging systems, old VPN portals, port forwards from past projects and cloud machines with public addresses. For an anonymous internet user, they no longer answer at all."
+remains = "The services that have to be public. They are now the whole external attack surface, and each needs an owner."
+routes_around = [
+  "Systems removed from DNS but still reachable by their address. Deleting a name doesn't stop direct connections",
+  "Cloud resources created outside the usual process, which may get a public address by default",
+  "Public IPv6 addresses next to the filtered IPv4 ones",
+  "Partner tunnels and network peerings that bypass the internet edge",
+]
+verify = [
+  "From outside, scan all public address ranges, cloud addresses included, and count the services that answer, before and after.",
+  "Compare the result with the list of services that must be public and their owners.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Someone may still use a forgotten system. Block it for a short period first, then remove it."
+owner = "Network team"
+leverage = ["removes-class"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft", "ransomware"]
+link = "layers/network/README.md"
+
+# ---------------------------------------------------------------------------
+# Restrict
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "allow-selected-sources"
+title = "Allow inbound connections only from the sources that need them"
+layer = "network"
+strategy = "restrict"
+details_idea = true
+summary = "For each service, write down who needs to reach it and from where. Allow those sources in network firewalls, host firewalls and cloud security groups, and block the rest."
+removes = "Broad rules that let anyone connect to administrative and data protocols. RDP, SSH, SMB, WinRM and database ports no longer answer the internet or the client networks, only the systems that use them."
+remains = "The allowed sources. Whoever controls one of them reaches the service. A source address that many users share, such as a VPN pool or a proxy, restricts little."
+routes_around = [
+  "Allowed sources that many people share, such as VPN pools and remote desktop servers",
+  "IPv6 rules that are broader than the IPv4 rules",
+  "Cloud security groups opened to all addresses for a test",
+  "The same service on an alternative port",
+]
+verify = [
+  "Count rules with any source on administrative and database ports, before and after.",
+  "Scan from the internet and from a client network for RDP, SSH, SMB, WinRM and database ports.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Users nobody knew about lose access. Watch which sources use a rule for a while before narrowing it."
+owner = "Network team"
+leverage = []
+starting_points = []
+scenarios = ["initial access", "lateral movement", "ransomware"]
+link = "layers/network/README.md#restrict"
+
+[[measure]]
+id = "require-smb-ldap-signing"
+title = "Require SMB signing and LDAP signing with channel binding"
+layer = "network"
+strategy = "restrict"
+summary = "Require signing for SMB on all Windows servers and clients. Require LDAP signing and channel binding on domain controllers."
+removes = "NTLM relay to SMB and LDAP. An attacker who captures or forces an authentication can no longer pass it on to a file server or a domain controller and act as that account there."
+remains = "Relay to other services that accept NTLM without protection, and NTLM itself. Captured authentication can still be cracked offline if the password is weak."
+routes_around = [
+  "Web endpoints that accept NTLM without Extended Protection, such as certificate enrollment pages",
+  "Other services that accept NTLM, such as database servers",
+  "Systems left out because an old device or application can't sign",
+]
+verify = [
+  "Check the effective signing settings on all domain controllers and on a sample of servers and clients.",
+  "Have a relay test run against SMB and LDAP targets, before and after.",
+  "Before enforcing, review the domain controller events that list clients with unsigned LDAP binds.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Old devices and applications that can't sign lose access, such as some scanners, storage systems and LDAP clients. SMB signing can lower throughput on busy file servers."
+owner = "Server team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "privilege escalation", "ransomware"]
+link = "layers/network/README.md"
+
+[[measure]]
+id = "block-internet-for-system-binaries"
+title = "Block internet access for system binaries"
+layer = "network"
+strategy = "restrict"
+summary = "Add outbound host firewall rules that stop system programs which rarely need the internet, such as mshta, rundll32, regsvr32 and certutil, from connecting to it."
+removes = "A common way for a phishing payload or a script to fetch its next stage or reach its controller, using programs that are already on every Windows system."
+remains = "All other programs, including browsers, and PowerShell where administrators need it. Code that already runs can use them or inject into them."
+routes_around = [
+  "A copy of the binary under another path or name, since the rules match the path",
+  "An explicit web proxy: the program connects to the internal proxy, which a rule for internet addresses doesn't cover",
+  "Downloads that a Windows service performs on the program's behalf, such as BITS transfers",
+  "Other programs that can download, such as PowerShell, curl or office applications",
+]
+verify = [
+  "On a test client, run a download with each covered binary and confirm it fails, before and after.",
+  "Count the systems where the rules are active.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Some installers and management tools use these programs to download. Test with a pilot group and add exceptions by destination."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["initial access", "ransomware"]
+
+# ---------------------------------------------------------------------------
+# Isolate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "segment-networks"
+title = "Segment networks by function and trust"
+layer = "network"
+strategy = "isolate"
+details_idea = true
+summary = "Split the network into zones such as clients, servers, management, internet-facing systems, production systems and guests. Filter traffic between zones with a firewall and allow only the flows each zone needs."
+removes = "Flat reachability. A compromised client no longer reaches every server, management interface and production system on every port."
+remains = "The allowed flows between zones, and systems that sit in several zones. Shared services such as directory, DNS and file servers stay reachable from almost everywhere."
+routes_around = [
+  "Systems with a second network interface that bridge zones",
+  "Management networks and tools that reach all zones",
+  "VLANs routed on a core switch without filtering between them",
+  "IPv6 routes and tunnels that the zone rules don't cover",
+  "VPN pools that land in the server zone",
+]
+verify = [
+  "From a test system in each zone, scan the other zones and compare what answers with the allowed flows, before and after.",
+  "Count inter-zone rules with any source, destination or port.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Unknown dependencies break when the first rules apply. Log the flows for a while before blocking, and start with the zones that need the fewest flows."
+owner = "Network team"
+leverage = []
+starting_points = []
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/network/README.md#isolate"
+
+[[measure]]
+id = "block-workstation-to-workstation"
+title = "Block connections between workstations"
+layer = "network"
+strategy = "isolate"
+summary = "Use the host firewall on all Windows clients to refuse inbound SMB, RPC, WinRM and RDP from other clients. Allow them only from the management systems that need them."
+removes = "Direct lateral movement from one workstation to the next. An attacker on one client can't use stolen credentials to run commands on its neighbors or reach their admin shares."
+remains = "Servers that every client can reach, and the management systems that are allowed to reach the clients. Those become the paths to watch."
+routes_around = [
+  "Management and remote support systems on the allow list",
+  "Servers that all clients can reach, used as a stepping stone",
+  "Existing allow rules scoped to the local subnet, which includes the neighboring clients",
+  "Clients outside the policy, such as unmanaged devices and systems that don't run Windows",
+]
+verify = [
+  "From a test workstation, scan other workstations for SMB, RPC, WinRM and RDP, before and after.",
+  "Count the clients where the firewall policy is active for every network profile.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Remote support, peer-to-peer software distribution and some collaboration features need exceptions. Users can no longer share folders from their own machines."
+owner = "Client team"
+leverage = ["one-for-many", "holds-under-pressure"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/network/README.md"
+
+[[measure]]
+id = "edge-device-management-off-internet"
+title = "Take management of firewalls and VPN gateways off the internet"
+layer = "network"
+strategy = "isolate"
+summary = "Offer web and SSH management of firewalls, VPN gateways and other edge devices only on a dedicated management interface, never on the interfaces that face the internet. Those offer only the service the device exists for."
+removes = "The management interface as a way in from the internet. Several waves of mass exploitation against edge devices used flaws in exactly this interface."
+remains = "The VPN portal or other service the device has to offer on the internet. Who reaches the management network from inside is a separate question, covered by the management network measure in Management & Control."
+routes_around = [
+  "Management access left on another interface, such as the VPN portal interface or a loopback address",
+  "Management reachable over IPv6 on the external interface",
+  "Vendor cloud management that offers its own remote access to the device",
+  "VPN pools that can reach the management network",
+]
+verify = [
+  "From an outside address, test the management ports on every public address of the edge devices, IPv6 included.",
+  "After each configuration change or firmware update, check which interfaces allow management.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Administrators who manage devices from home or a branch office need another path to the management interface."
+owner = "Network team"
+leverage = ["holds-under-pressure", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "ransomware"]
+link = "layers/network/README.md#isolate"
+case = { text = "In November 2024, Palo Alto Networks reported attacks that used an authentication bypass in the management web interface of its firewalls (CVE-2024-0012). Its advisory says the risk is greatly reduced when only trusted internal IP addresses can reach that interface.", source = "Palo Alto Networks security advisory CVE-2024-0012", url = "https://security.paloaltonetworks.com/CVE-2024-0012", confirm = false }
+
+# ---------------------------------------------------------------------------
+# Choke Points
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "ssh-jump-host"
+title = "SSH only through a jump host"
+layer = "network"
+strategy = "choke-points"
+summary = "Allow administrative SSH only through a hardened jump host and block direct SSH from all other networks."
+removes = "Direct SSH access to the fleet from the networks the rule covers. A new SSH flaw between patch days meets one well-maintained host instead of every server."
+remains = "The jump host and everyone who can use it. The servers still run SSH."
+routes_around = [
+  "Other networks with direct SSH access, such as VPN pools or cloud networks",
+  "IPv6 next to filtered IPv4",
+  "Cloud consoles and serial access that bypass SSH",
+  "Management agents that offer a remote shell",
+]
+verify = ["From each source network, count the servers that answer on SSH directly, before and after."]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Automation that connects directly, such as configuration management and backups, needs its own path."
+owner = "Network team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "lateral movement"]
+link = "examples/ssh-between-patch-days.md"
+
+[[measure]]
+id = "server-egress-proxy"
+title = "Servers reach the internet only through an egress proxy"
+layer = "network"
+strategy = "choke-points"
+details_idea = true
+summary = "Block direct internet access for server networks at the firewall. Servers that need outside destinations, such as update sources or partner APIs, use a proxy that allows listed destinations and logs each connection."
+removes = "Direct outbound connections from servers. An exploit that needs the server to connect out for its next stage, as in the usual Log4Shell attack, fails at that step. So do reverse shells and uploads to arbitrary destinations."
+remains = "The listed destinations. Cloud storage and code hosting services on the list can still carry data out."
+routes_around = [
+  "DNS lookups through internal resolvers, which can carry data out",
+  "Allowed destinations on large shared platforms that anyone can use, such as cloud storage",
+  "Servers in cloud networks with their own internet gateway",
+  "IPv6 routes that the egress rules don't cover",
+  "Management and monitoring agents with their own outbound exceptions",
+]
+verify = [
+  "From a server in each zone, try to reach an arbitrary internet address directly and through the proxy, before and after.",
+  "Count firewall rules that let servers reach any internet destination.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Updates, license checks and integrations that nobody listed stop working. Log outbound connections for some weeks before blocking."
+owner = "Network team"
+leverage = ["one-for-many"]
+starting_points = []
+scenarios = ["initial access", "data theft", "ransomware", "extortion"]
+link = "layers/network/README.md#choke-points"
+
+[[measure]]
+id = "private-endpoints-only"
+title = "Reach cloud data services only through private endpoints"
+layer = "network"
+strategy = "choke-points"
+also = [["network", "substitute"]]
+summary = "Connect cloud storage, databases and secret stores to your own network through private endpoints, and turn off their public network access."
+removes = "The public endpoint as a way in. A leaked access key or connection string no longer works from the internet."
+remains = "Everyone inside the connected networks, and the cloud control plane, where an administrator can switch public access back on."
+routes_around = [
+  "Public access left on: the private endpoint changes where the name resolves, but the public endpoint still answers",
+  "Exceptions for trusted provider services or selected public addresses",
+  "Resources of the same kind created later without the setting",
+  "Copies and exports of the data in services that are still public",
+]
+verify = [
+  "From an outside address, connect to each service's public endpoint with a valid test credential. It should be refused.",
+  "Count data services with public network access on, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Tools and partners that connect from outside lose access. Private endpoints need DNS changes and routes from every network that uses them."
+owner = "Platform team"
+leverage = ["holds-under-pressure"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["data theft", "extortion"]
+
+# ---------------------------------------------------------------------------
+# Substitute
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "replace-legacy-protocols"
+title = "Replace cleartext and outdated protocols"
+layer = "network"
+strategy = "substitute"
+details_idea = true
+summary = "Replace protocols without modern protection with ones that have it: FTP with SFTP or HTTPS uploads, Telnet with SSH, SNMP v1 and v2c with SNMPv3, SMBv1 with current SMB versions. Then switch the old ones off."
+removes = "Passwords and data in cleartext on the network, and old protocol code with known flaws, such as the SMBv1 flaw that WannaCry used."
+remains = "The new protocols and their servers. Devices that only speak the old protocol stay as exceptions."
+routes_around = [
+  "Old devices, such as printers, scanners and controllers, kept as exceptions",
+  "The old service left running next to the new one",
+  "Settings that fall back to the old version when a client asks for it",
+  "Partners who can only send by the old protocol",
+]
+verify = [
+  "Scan all networks for FTP, Telnet, SNMP v1 and v2c and SMBv1, and count the systems that answer, before and after.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Old devices and partner connections may stop working. Log who still uses the old protocols before switching them off."
+owner = "Server team"
+leverage = []
+starting_points = []
+scenarios = ["lateral movement", "ransomware", "data theft"]
+link = "layers/network/README.md#substitute"
+
+[[measure]]
+id = "dns-only-name-resolution"
+title = "Resolve names only through DNS"
+layer = "network"
+strategy = "substitute"
+also = [["network", "eliminate"]]
+summary = "Turn off LLMNR, NetBIOS name resolution and, where nothing needs it, mDNS on Windows clients and servers, so that only your DNS servers answer name queries."
+removes = "Answers from any system on the same network segment. A compromised machine can no longer answer a mistyped or unknown name and collect the NTLM authentication of the users and systems that asked."
+remains = "DNS, which now carries all name resolution. Authentication that an attacker triggers by other means still arrives."
+routes_around = [
+  "Rogue DHCPv6 answers that point clients to an attacker's DNS server where IPv6 is on but unmanaged",
+  "DNS records that any domain user can add by default in Active Directory-integrated zones",
+  "Network adapters added later, such as VPN adapters, whose NetBIOS setting falls back to on",
+  "Systems outside group policy, such as Linux and macOS, which may use LLMNR or mDNS as well",
+]
+verify = [
+  "On a client network, listen for LLMNR, NetBIOS name and mDNS queries for an hour and count the systems that send them, before and after.",
+  "Check the NetBIOS setting on every network adapter, not only the main one.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old applications and devices that rely on NetBIOS names or broadcast discovery stop finding each other. Printers and screens found by mDNS need DNS entries or another setup."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "privilege escalation"]
+
+[[measure]]
+id = "per-app-access-instead-of-vpn"
+title = "Replace network VPN with per-application access"
+layer = "network"
+strategy = "substitute"
+summary = "Give remote users and suppliers access to the specific applications they need through an access broker, instead of a VPN that puts them on the internal network. Then switch the VPN gateway off."
+removes = "Network-wide reach for a stolen remote access account. The VPN gateway on the internet disappears as well, if the replacement's connectors only open outbound connections."
+remains = "The access broker, its connectors and the identity provider behind it. The published applications are still reachable for their users, flaws included."
+routes_around = [
+  "The old VPN kept for exceptions, administrators or suppliers",
+  "Application definitions that cover whole subnets or all ports, which rebuild the VPN",
+  "Published RDP or SSH targets, which give a shell inside the network",
+  "Supplier tunnels and remote support tools that never moved to the broker",
+]
+verify = [
+  "With a test remote user, scan the internal network through the remote access path, before and after. Only the assigned applications should answer.",
+  "From outside, check that the old VPN gateway no longer answers.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Tools that need broad network access, such as some administration and developer tools, stop working or need their own published path. Users get a new client or sign-in flow."
+owner = "Network team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account", "supplier-account"]
+scenarios = ["initial access", "lateral movement", "ransomware"]
+
+# ---------------------------------------------------------------------------
+# Limit Time
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "expire-firewall-rules"
+title = "Give firewall rules an owner and an end date"
+layer = "network"
+strategy = "limit-time"
+details_idea = true
+summary = "Every new rule gets an owner, a purpose and, if it is temporary, an end date. Expired rules are removed automatically. Rules without an owner are reviewed and removed."
+removes = "Openings that outlive their purpose: a test rule from a past project, a partner's access after the contract ended, a cloud security group opened for debugging."
+remains = "Permanent rules with owners. Their purpose still needs a regular check, or they grow back into broad access."
+routes_around = [
+  "Rules created outside the change process, such as cloud security groups edited directly",
+  "Renewals granted without review",
+  "Host firewall rules and port forwards on small routers that the central review doesn't see",
+  "Broad permanent rules that make temporary ones unnecessary",
+]
+verify = [
+  "Count rules without an owner or end date, and rules without hits for a defined period, before and after.",
+  "Create a test rule with an end date and check that it disappears on that date.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "A forgotten dependency breaks when its rule expires. Notify the owner before the end date."
+owner = "Network team"
+leverage = []
+starting_points = []
+scenarios = ["initial access", "lateral movement"]
+link = "layers/network/README.md#limit-time"
+
+[[measure]]
+id = "maintenance-services-on-demand"
+title = "Start maintenance services only for the task"
+layer = "network"
+strategy = "limit-time"
+summary = "Services needed only for maintenance or debugging, such as SSH on appliances, remote debugging ports or an occasional file transfer service, stay off. They are started for the task and stop automatically afterwards."
+removes = "Listeners that answer every day for a task done once a month. Outside the window, there is nothing to connect to."
+remains = "The window itself, and whoever can start the service. If anyone can start it, an attacker can too."
+routes_around = [
+  "Windows that are opened and never closed",
+  "A start mechanism that is itself reachable, such as a web console that switches the service on",
+  "Services that come back on after a reboot or an update",
+]
+verify = [
+  "Scan outside maintenance windows and count the maintenance services that answer, before and after.",
+  "Compare service start and stop times with the agreed windows.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Urgent support work waits until someone opens the window. Name who can open it out of hours."
+owner = "Server team"
+leverage = []
+starting_points = []
+scenarios = ["initial access", "lateral movement"]
+link = "layers/network/README.md#limit-time"
+
+[[measure]]
+id = "supplier-access-in-windows"
+title = "Open supplier connections only for the maintenance window"
+layer = "network"
+strategy = "limit-time"
+also = [["trust", "limit-time"]]
+summary = "Supplier tunnels, firewall rules and remote support connections are closed by default. They open on request for the agreed window and close automatically."
+removes = "An always-open path from a supplier's network or account into yours. A compromised supplier can't use it while it is closed."
+remains = "The window, and what the supplier can reach during it. The supplier's accounts stay valid unless they are disabled as well."
+routes_around = [
+  "Remote support tools on your systems that connect out on their own and need no inbound rule",
+  "Supplier accounts that also work through the regular VPN or remote access",
+  "Windows kept open for long periods to save effort",
+  "Supplier-managed appliances inside your network with their own tunnel to the vendor",
+]
+verify = [
+  "Outside windows, check from the supplier's side or on your edge that each supplier path is down, before and after.",
+  "List supplier connections that are open permanently.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Suppliers can't respond to an incident without a request. Agree on an emergency path with a short response time."
+owner = "Network team"
+leverage = []
+starting_points = ["supplier-account"]
+scenarios = ["supply chain", "initial access", "ransomware"]

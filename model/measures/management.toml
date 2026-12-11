@@ -1,0 +1,454 @@
+# Measures for the management layer. Format: see README.md in this folder.
+
+# --- Eliminate ---------------------------------------------------------------
+
+[[measure]]
+id = "remove-unused-management-tools"
+title = "Remove retired and duplicate management tools"
+layer = "management"
+strategy = "eliminate"
+details_idea = true
+summary = "List every tool that can run commands or install software on many systems: RMM, remote support, software distribution, configuration management and old monitoring agents. Uninstall the ones nobody uses or that duplicate another tool, shut down their servers and revoke their accounts and API keys."
+removes = "Each removed tool's way to control the systems its agent ran on. A stolen console account, an old API key or a flaw in the tool's server no longer reaches anything."
+remains = "The tools you keep. They now carry all remote administration and need the care the old ones didn't get."
+routes_around = [
+  "Agents left on systems that were offline during the removal, and in images and templates that still contain them",
+  "A cloud tenant of the tool that stays active and accepts agents that reconnect",
+  "Remote support tools that suppliers or users installed on their own",
+  "Scripts and service accounts that still hold the old tool's credentials",
+]
+verify = [
+  "Count the installed agents of each management product across the fleet, from software inventory or EDR, before and after.",
+  "Try to sign in to the retired console and to use its old API keys. Both should fail.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Scripts, reports or monitoring that still rely on the old tool stop working. Someone may have been using it without telling anyone."
+owner = "Client team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = []
+scenarios = ["ransomware", "lateral movement", "persistence"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "close-unused-cloud-accounts"
+title = "Close unused cloud accounts, subscriptions and projects"
+layer = "management"
+strategy = "eliminate"
+summary = "Find cloud accounts, subscriptions and projects left over from tests, proofs of concept, acquisitions or teams that no longer exist. Close the ones without a named owner and a current purpose."
+removes = "Control planes that nobody watches, with their own administrators, access keys and unpatched resources. Keys from those accounts found in old code or logs stop working."
+remains = "The accounts in use, and the organization's management account or root tenant, which can create new ones."
+routes_around = [
+  "Accounts that teams opened with a company card, outside the organization's cloud management",
+  "Resources copied to another account before the closure",
+  "Closed accounts that the provider keeps recoverable for a while, which the owner credentials can reopen",
+]
+verify = [
+  "Compare the list of accounts, subscriptions and projects with a list of named owners, before and after.",
+  "Test old access keys and service principal secrets from closed accounts. They should be rejected.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Something that still ran there stops. Remove DNS records that point to the account's addresses and services first, or someone else may be able to claim them."
+owner = "Platform team"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["initial access", "data theft", "persistence"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "ipmi-over-lan-off"
+title = "Switch off IPMI over LAN on server management controllers"
+layer = "management"
+strategy = "eliminate"
+also = [["network", "eliminate"]]
+summary = "Server management controllers, such as iLO and iDRAC, offer IPMI over the network next to their web interface and Redfish API. Where no tool uses IPMI, switch it off."
+removes = "A protocol whose specification lets anyone who reaches the controller request a password hash for a user name, such as a default one, and then guess the password offline (CVE-2013-4786). The password gives the remote console and power control of the server."
+remains = "The controller's web interface, Redfish API and remote console, with their own accounts and flaws."
+routes_around = [
+  "Controllers where a firmware update or a reset switched IPMI back on",
+  "Monitoring and power management tools that need IPMI and keep it on for some servers",
+  "Shared or default controller passwords that also work on the web interface",
+]
+verify = [
+  "From a user network and from the server network, scan the controller addresses for UDP port 623, before and after.",
+  "Check the setting on every controller again after firmware updates.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Monitoring, inventory or provisioning tools that read sensors or switch power over IPMI stop working until they use Redfish or another interface."
+owner = "Server team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["lateral movement", "privilege escalation"]
+link = "layers/management/README.md"
+
+# --- Restrict ----------------------------------------------------------------
+
+[[measure]]
+id = "scope-management-roles"
+title = "Scope management roles to the systems they manage"
+layer = "management"
+strategy = "restrict"
+details_idea = true
+summary = "Give each management role only the systems it needs, not the whole fleet or tenant. Use the scoping features of each tool, such as administrative units in Entra ID, scope tags in Intune, folder permissions in vCenter, resource group roles instead of subscription-wide roles in Azure, and separate accounts or projects per team in AWS and Google Cloud."
+removes = "Fleet-wide reach of a single administrator account. A stolen workstation admin account no longer reaches servers, and one team's cloud role no longer reaches other teams' resources."
+remains = "Global roles for the few people who need them, and everything inside each scope."
+routes_around = [
+  "Global roles kept for convenience or for emergencies",
+  "Service accounts, app registrations and API keys with tenant-wide rights",
+  "Roles that can change role assignments, which let an administrator widen their own scope",
+  "Nested groups that still grant the old broad roles",
+]
+verify = [
+  "Count assignments of tenant-wide, subscription-wide and vCenter root roles, for people and service accounts, before and after.",
+  "With a scoped test account, try to change a system outside its scope.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Administrators need more than one role, and changes to systems outside their scope take a request."
+owner = "Platform team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["ransomware", "privilege escalation", "lateral movement"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "limit-group-policy-edit"
+title = "Limit who can edit and link group policy"
+layer = "management"
+strategy = "restrict"
+summary = "Group policy can run scripts, create scheduled tasks and add local administrators on every computer it applies to. Review who can edit each policy, who can link policies to OUs and who can write to the policy files in SYSVOL. Remove what isn't needed."
+removes = "The path from a help desk, server or workstation admin account to code execution on every computer under a policy. That includes the domain controllers when a policy is linked at the domain root."
+remains = "Domain admins and the accounts that keep edit rights. A policy they change still reaches every computer in its scope."
+routes_around = [
+  "Write access to the policy's files in SYSVOL, which is set separately from the rights on the policy object",
+  "Logon and startup scripts that a policy loads from a file share many people can write to",
+  "Rights to link policies to OUs, which let someone apply a policy they already control",
+  "Rights inherited from the domain object, from OUs or through nested groups",
+]
+verify = [
+  "List the accounts and groups with edit or link rights on policies that apply to domain controllers and servers, before and after. Attack path analysis tools show these rights.",
+  "Check the file permissions of the SYSVOL policy folders and of every share that policies load scripts from.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Teams that maintained their own policies have to request changes, which slows policy work down."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "privilege escalation", "lateral movement"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "limit-fleet-deployment"
+title = "Limit who can push scripts and packages to the fleet"
+layer = "management"
+strategy = "restrict"
+summary = "In MDM, software distribution, RMM and configuration management, the right to deploy a script or package means running code as SYSTEM or root on many machines. Give that right to few people and limit it to device groups. Where the tool supports it, require a second administrator to approve new scripts and apps."
+removes = "Fleet-wide code execution for the many accounts that only need to view devices, read reports or work on tickets."
+remains = "The few accounts that can still deploy, the approvers, and the content that is already deployed."
+routes_around = [
+  "Package sources and script shares that many accounts can write to, so a trusted package can be swapped",
+  "Service accounts and app registrations with deployment rights that nobody reviews",
+  "Remote shell and live response features in RMM and EDR consoles",
+  "Roles that can grant themselves deployment rights",
+]
+verify = [
+  "Count the accounts, groups and app registrations that can deploy scripts or packages in each tool, before and after.",
+  "With a help desk test account, try to create and assign a script.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Urgent fixes wait for an approver. Decide who approves outside working hours."
+owner = "Client team"
+leverage = []
+starting_points = ["compromised-employee-account", "supplier-account"]
+scenarios = ["ransomware", "lateral movement"]
+link = "layers/management/README.md"
+
+# --- Isolate -----------------------------------------------------------------
+
+[[measure]]
+id = "management-interfaces-admin-network"
+title = "Reach management interfaces only from an admin network"
+layer = "management"
+strategy = "isolate"
+also = [["network", "isolate"]]
+details_idea = true
+summary = "Put server management controllers, hypervisor hosts, vCenter and the management interfaces of storage, backup and network devices into a management network. Allow access to it only from privileged access workstations or a jump host, never from user or server networks."
+removes = "The reach of a compromised workstation, server or build runner to these interfaces, including flaws in them that need no sign-in."
+remains = "The admin workstations and jump hosts, and everyone who can use them. Cloud consoles are on the internet and need identity rules instead."
+routes_around = [
+  "Controllers set to a shared network port, which puts them in the server's own network",
+  "Dual-homed systems, such as backup servers or a vCenter with a second interface in the server network",
+  "VPN profiles and jump hosts that ordinary user accounts can use",
+  "Management agents and APIs that act on the same systems from outside the network",
+]
+verify = [
+  "From a user network, a server network and a build runner, scan the management addresses and ports, before and after. Nothing should answer.",
+  "List the systems with an interface in the management network and check why each one is there.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators need a privileged workstation or jump host for routine work. Monitoring and backup need explicit paths into the network."
+owner = "Network team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account", "compromised-developer-account", "build-runner"]
+scenarios = ["ransomware", "lateral movement"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "hypervisors-out-of-domain"
+title = "Take hypervisor management out of the Windows domain"
+layer = "management"
+strategy = "isolate"
+also = [["identity", "isolate"]]
+summary = "Don't join ESXi hosts to Active Directory, and don't let vCenter or other hypervisor management grant administration to domain groups. Use accounts that exist only there, or a separate identity source for the administrators."
+removes = "The path from a compromised domain to every virtual machine at once. Domain admin rights, or the right to create a group with a certain name, no longer give control of the hosts and their datastores."
+remains = "The hypervisor's own accounts and the server management controllers. Their passwords must not be stored or typed on domain systems an attacker may control."
+routes_around = [
+  "Hypervisor credentials saved in password managers, scripts or browsers on domain-joined admin workstations",
+  "Backup and monitoring servers in the domain that hold hypervisor admin credentials",
+  "Server management controllers that give console access to the hosts",
+  "The same password for the domain account and the hypervisor account",
+]
+verify = [
+  "List the hosts joined to the domain and the domain groups with permissions in vCenter, before and after.",
+  "With a domain admin test account, try to sign in to vCenter and to the hosts.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators keep separate credentials for the hypervisors. Hypervisors that depend on a domain, such as domain-joined Hyper-V clusters, need a separate management domain instead."
+owner = "Server team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "extortion"]
+link = "layers/management/README.md"
+case = { text = "Microsoft reported in July 2024 that several ransomware operators took full control of domain-joined ESXi hosts by creating a domain group named ESX Admins and adding a user to it (CVE-2024-37085). ESXi granted members of a group with that name full administrative access by default. In several cases this led to Akira or Black Basta ransomware deployments.", source = "Microsoft Threat Intelligence, July 2024", url = "https://www.microsoft.com/en-us/security/blog/2024/07/29/ransomware-operators-exploit-esxi-hypervisor-vulnerability-for-mass-encryption/", confirm = false }
+
+[[measure]]
+id = "separate-tier0-management"
+title = "Manage domain controllers with separate tools"
+layer = "management"
+strategy = "isolate"
+summary = "Don't let the software distribution, RMM or configuration management that runs workstations and member servers also manage domain controllers and other tier 0 systems. Use a separate instance for them, or no such tool."
+removes = "The path from the workstation or server management console, and everyone who administers it, to the domain controllers."
+remains = "Other tools that still reach the domain controllers, such as EDR, backup and monitoring. The separate instance belongs to tier 0 itself."
+routes_around = [
+  "EDR and security consoles with live response or script features on all endpoints",
+  "Backup agents on domain controllers, managed from a domain-joined backup server",
+  "Hypervisor administrators who can read the disks of virtual domain controllers",
+  "Group policy, which reaches domain controllers on its own path",
+]
+verify = [
+  "List every agent installed on the domain controllers and the console that controls it, before and after.",
+  "From the workstation management console, try to target a domain controller.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Domain controllers need their own update and inventory process. A second instance of a tool can cost extra."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account", "supplier-account"]
+scenarios = ["ransomware", "privilege escalation"]
+link = "layers/management/README.md"
+
+# --- Choke Points ------------------------------------------------------------
+
+[[measure]]
+id = "pam-gateway-for-consoles"
+title = "Route admin sessions through a PAM gateway"
+layer = "management"
+strategy = "choke-points"
+details_idea = true
+summary = "Let administrators reach management consoles, hypervisors and server management controllers only through a privileged access management gateway. It checks a second factor and approval, injects the credentials and records the session. Firewall rules block direct access to the consoles."
+removes = "Direct sign-in to the consoles from any other system. Administrators no longer need to know the passwords of the accounts the gateway uses."
+remains = "The gateway, its vault and everyone allowed to use it. It becomes one of the most valuable systems in the environment and needs the highest priority for hardening, updates and monitoring."
+routes_around = [
+  "APIs and command-line tools, such as PowerCLI or cloud CLIs, that use their own keys and skip the recorded session",
+  "Break-glass and local accounts that work without the gateway",
+  "Firewall exceptions for monitoring, backup or a team that wasn't moved",
+  "Cloud consoles, which are reachable from the internet unless sign-in rules require the gateway",
+]
+verify = [
+  "From an admin workstation and from a user network, try to reach each console directly. Only the gateway should get through.",
+  "In the consoles' own logs, count administrative sign-ins that didn't come from the gateway, before and after.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Administration takes extra steps. If the gateway fails, administrators need a tested emergency path."
+owner = "Security team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account", "supplier-account"]
+scenarios = ["ransomware", "lateral movement", "privilege escalation"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "esxi-lockdown-mode"
+title = "Manage ESXi hosts only through vCenter"
+layer = "management"
+strategy = "choke-points"
+summary = "Turn on lockdown mode on ESXi hosts, so that they accept management only through vCenter. Keep the exception list short and keep SSH and the ESXi Shell off."
+removes = "Direct sign-in to each host with local accounts such as root, through the host client, its API or SSH. A reused or guessed host password no longer gives control of the host."
+remains = "vCenter and everyone with administrator rights there. In normal lockdown mode, the local console stays open to the users listed for it, and the server management controller reaches that console remotely."
+routes_around = [
+  "Users on the exception list, often added for backup or monitoring tools",
+  "The host's local console, reached through the server management controller",
+  "vCenter administrators, who can switch lockdown mode off again",
+]
+verify = [
+  "Check lockdown mode and the exception list on every host, before and after.",
+  "Try to sign in to a host directly with its root account, through the host client and through SSH.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "While vCenter is down, hosts can only be managed through their local console. Backup and monitoring tools that connect to hosts directly need an exception or a change."
+owner = "Server team"
+leverage = ["quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "one-remote-support-tool"
+title = "Allow one remote support tool and block the others"
+layer = "management"
+strategy = "choke-points"
+also = [["execution", "restrict"]]
+summary = "Pick one remote support tool for the organization. Configure it so that users must accept attended sessions and every session is logged. Block installation, portable versions and the network services of other remote support tools."
+removes = "Calls in which someone posing as the help desk talks a user into starting a remote support tool of the caller's choice. Also the remote tools that attackers install to keep access."
+remains = "The approved tool and everyone with technician access to it. It becomes the one path for remote control, so its accounts and server need protection."
+routes_around = [
+  "Remote help built into the operating system, such as Windows Quick Assist",
+  "Remote desktop and browser-based remote access services",
+  "Tools that tunnel through ordinary web traffic to hosting providers that are allowed anyway",
+  "Remote support tools that suppliers installed on systems they maintain",
+]
+verify = [
+  "From a test client, try to run portable versions of common remote support tools and connect to their services, before and after.",
+  "Count the remote support products found in software inventory.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Suppliers who bring their own tool need another way in, often the approved tool. Users who join a vendor's support session need an exception process."
+owner = "Client team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "persistence", "ransomware"]
+link = "layers/management/README.md"
+case = { text = "CISA, NSA and MS-ISAC described a campaign in which help-desk-themed phishing led users to download portable versions of legitimate remote support tools, such as AnyDesk and ScreenConnect. The advisory recommends allowing only approved remote management software and preventing portable versions of other tools from running.", source = "CISA, NSA and MS-ISAC, advisory AA23-025A, January 2023", url = "https://www.cisa.gov/news-events/cybersecurity-advisories/aa23-025a", confirm = false }
+
+# --- Substitute --------------------------------------------------------------
+
+[[measure]]
+id = "helpdesk-task-tool"
+title = "Give the help desk a task tool instead of the full console"
+layer = "management"
+strategy = "substitute"
+details_idea = true
+summary = "List what the help desk does every day, such as resetting passwords, unlocking accounts, reading recovery keys or restarting a service. Offer exactly these tasks in a small tool or a runbook automation that runs with its own service account, and remove the help desk's rights in the full consoles."
+removes = "Broad rights of help desk accounts in directory, MDM and server consoles. Whoever takes over a help desk account gets only the defined tasks."
+remains = "The tasks themselves, and the tool's service account, which now holds the rights. A password reset is still a target for social engineering."
+routes_around = [
+  "Old rights in the consoles that were never removed",
+  "Tasks without limits, such as a password reset that also works on administrator accounts",
+  "The service account's credentials on the automation server",
+  "Remote support tools that give the help desk a session on any machine",
+]
+verify = [
+  "Count the help desk's role assignments and delegated rights in each console, before and after.",
+  "With a help desk test account, try to reset the password of an administrator account through the tool.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Rare tasks that aren't in the tool need an escalation path. The tool needs an owner and its own updates."
+owner = "Client team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "just-enough-administration"
+title = "Use Just Enough Administration for server tasks"
+layer = "management"
+strategy = "substitute"
+summary = "Operators who restart services, read logs or clear caches on Windows servers don't need administrator rights. Give them a PowerShell Just Enough Administration endpoint that allows only the commands their role needs and runs them under a virtual account."
+removes = "Administrator rights on servers for these roles, and the full interactive sessions that come with them. A stolen operator account can run only the allowed commands."
+remains = "The allowed commands, and the account that runs them, which is usually a local administrator."
+routes_around = [
+  "Allowed commands that can run arbitrary code, such as Start-Process or commands that accept script blocks or file paths",
+  "Operators who keep their old administrator group membership",
+  "Remote desktop and other remote access that still works next to the endpoint",
+]
+verify = [
+  "Count members of the local administrator groups on the servers, before and after.",
+  "Connect to the endpoint with an operator test account and try commands outside the role.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Each new task needs a change to the role definition. Tools that expect a full session don't work through the endpoint."
+owner = "Server team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/management/README.md"
+
+# --- Limit Time --------------------------------------------------------------
+
+[[measure]]
+id = "just-in-time-admin-roles"
+title = "Grant admin roles just in time"
+layer = "management"
+strategy = "limit-time"
+also = [["identity", "limit-time"]]
+details_idea = true
+summary = "Make administrators eligible for management roles instead of holding them permanently. They activate a role for a task, with a second factor, a reason and, for high-impact roles, another person's approval. The role expires after a few hours. Examples are Entra Privileged Identity Management, temporary group membership in Active Directory and the temporary access features of cloud providers."
+removes = "Standing administrator rights. A stolen administrator account or session outside an active window gets no administrative access."
+remains = "Activation itself. An attacker with the account and its second factor can activate a role unless another person has to approve. Tokens and sessions issued during the window can stay valid for a while after it ends."
+routes_around = [
+  "Permanent assignments kept for emergencies or forgotten",
+  "Service accounts, app registrations and API keys with standing administrator rights",
+  "Roles that can manage role assignments and make themselves permanent",
+  "Consoles with their own local administrators that the activation system doesn't cover",
+]
+verify = [
+  "Count permanent administrator role assignments in each console and tenant, before and after.",
+  "Sign in with an eligible test account without activating a role, and try an administrative action.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators wait for activation and approval. Emergency access needs its own tested accounts."
+owner = "Identity team"
+leverage = ["quick-effect"]
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["privilege escalation", "ransomware", "persistence"]
+link = "layers/management/README.md"
+
+[[measure]]
+id = "hypervisor-ssh-on-demand"
+title = "Open SSH on hypervisor hosts only for maintenance"
+layer = "management"
+strategy = "limit-time"
+summary = "Keep SSH and the ESXi Shell switched off on ESXi hosts. Whoever needs them switches them on for the task, and a timeout turns the services off again."
+removes = "A standing SSH service on every host, which an attacker with a host password can use to copy and start tools. Outside maintenance, switching SSH on first takes administrator rights in vCenter or on the host, and leaves an event."
+remains = "Anyone with administrator rights in vCenter or on the host can switch SSH on again. Sessions opened during the window continue after the timeout."
+routes_around = [
+  "Hosts where SSH was switched on and no timeout is set",
+  "Administrators who switch SSH on and leave it on",
+  "The local console, reached through the server management controller",
+  "vCenter and host APIs, which offer many of the same actions without a shell",
+]
+verify = [
+  "Check the state of the SSH and ESXi Shell services and the timeout setting on every host, weekly and after maintenance.",
+  "Count how often SSH is switched on per month, from host or vCenter events.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Troubleshooting takes an extra step. Tools that connect to hosts over SSH, for example for monitoring, need another interface."
+owner = "Server team"
+leverage = ["quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware"]
+link = "layers/management/README.md"

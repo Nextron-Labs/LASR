@@ -1,0 +1,437 @@
+# Measures for the application layer. Format: see README.md in this folder.
+
+# ---------------------------------------------------------------------------
+# Eliminate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "remove-unused-features"
+title = "Remove unused features, plugins and sample content"
+layer = "application"
+strategy = "eliminate"
+details_idea = true
+summary = "List the features, plugins, modules and sample applications each web application offers, check the access logs for their use, and remove what nobody needs. Default pages, example applications and installers go first."
+removes = "Functions nobody uses but anyone can reach. Each removed plugin or module is code that no longer needs patches and that an agent can no longer probe."
+remains = "The features that stay, and their flaws. Removed code can come back with an update or a reinstall."
+routes_around = [
+  "Plugins that are deactivated but still installed, whose files can still be requested",
+  "Staging and test instances that still have the full set",
+  "Updates that restore default modules and sample content",
+  "Other hostnames or ports that serve an older deployment",
+]
+verify = [
+  "From outside, list the routes and plugin paths that respond, before and after.",
+  "After each update, compare the installed plugins and modules with the agreed list.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "A rarely used feature can turn out to matter at month end or year end. Ask the owners and check the logs over a long enough period."
+owner = "Application owners"
+leverage = []
+starting_points = []
+scenarios = ["initial access"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "retire-old-api-versions"
+title = "Retire old API versions"
+layer = "application"
+strategy = "eliminate"
+summary = "Set an end date for every old API version, move the remaining clients, and then switch the old version off at the gateway and in the code."
+removes = "Old endpoints that lack checks added in later versions, such as authorization, rate limits or input validation. They are often watched less and still reach the same data."
+remains = "The current versions and their flaws. Clients that can't be updated in time, such as old mobile app versions, create pressure to keep the old version alive."
+routes_around = [
+  "Old versions still served on another hostname, port or gateway",
+  "Mobile app versions and partner integrations that pin the old version",
+  "Version selection by header or parameter that still reaches old code",
+]
+verify = [
+  "From outside, call each old version under every known hostname. Count the ones that still answer, before and after.",
+  "Check the gateway logs for calls to retired versions after the end date.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Clients that weren't moved stop working. Announce the dates early and watch the logs for late callers."
+owner = "Application owners"
+leverage = ["removes-class"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["data theft", "initial access"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "remove-debug-endpoints"
+title = "Remove debug and diagnostic endpoints from production"
+layer = "application"
+strategy = "eliminate"
+summary = "Turn off debug modes, diagnostic and actuator endpoints, API test consoles, PHP info pages and detailed stack traces in production, and block their paths at the proxy as a second line."
+removes = "Endpoints that hand out environment variables, configuration, memory dumps or source paths. These often contain secrets, such as database passwords and API keys, and need no exploit at all."
+remains = "Logs and monitoring as the way to diagnose problems. Secrets that were exposed before the change still have to be rotated."
+routes_around = [
+  "Debug settings switched back on for troubleshooting and left on",
+  "Staging and test instances reachable from the internet with debug on",
+  "The same endpoints on a management port or another hostname",
+  "Verbose error messages that leak the same details",
+]
+verify = [
+  "From outside, request the known debug and diagnostic paths on every hostname, before and after.",
+  "Confirm that a deployment to production fails when debug mode is on.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Developers lose quick diagnostics in production. They need logs, metrics or a protected way to switch diagnostics on for a short window."
+owner = "Application owners"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "layers/application/README.md"
+
+# ---------------------------------------------------------------------------
+# Restrict
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "route-allowlist"
+title = "Allow only the routes each audience needs"
+layer = "application"
+strategy = "restrict"
+details_idea = true
+summary = "At the reverse proxy, list the routes and methods each audience needs and deny everything else by default. Administrative paths answer only for an admin role or from an admin network."
+removes = "Admin panels, internal APIs and forgotten routes reachable from the internet. An agent probing paths on a public hostname sees only the routes the public needs."
+remains = "The allowed routes and their flaws. The list has to keep up with releases, or teams ask for broad exceptions."
+routes_around = [
+  "Direct access to the origin, bypassing the proxy",
+  "Different path parsing in proxy and application, such as encoded characters, case or path parameters",
+  "The same application on another hostname or port",
+  "Method overrides through headers or parameters",
+]
+verify = [
+  "From the internet, request known admin and internal paths on every hostname, before and after.",
+  "Send encoding and case variants of a blocked path. All should be refused.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "New features fail until their routes are on the list. Generate the list from the application's route definitions or API specification where possible."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "invite-only-registration"
+title = "Allow registration only by invitation where the audience is known"
+layer = "application"
+strategy = "restrict"
+summary = "For applications used by staff, partners or known customers, turn off open sign-up. Create accounts by invitation or by provisioning from the identity provider, and accept sign-ins only from the expected tenants."
+removes = "The step that turns an anonymous internet user into a signed-in user. Everything behind the sign-in, often hardened less than the public pages, is no longer one registration away. Only now does authentication in front of the application keep strangers out."
+remains = "Invited users and their accounts. The invitation process becomes the way in and needs an owner."
+routes_around = [
+  "Sign-in with any external account, for example an application that accepts every Entra ID tenant or every Google account",
+  "Registration endpoints in the API that stay after the form is removed",
+  "Invitations that anyone can request or any user can send",
+  "Staging instances where registration is still open",
+]
+verify = [
+  "Try to register a new account through the web form and directly through the API, before and after.",
+  "Sign in with an account from an unrelated tenant or a personal account. It should be refused.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Onboarding takes one more step. Someone has to approve invitations and remove accounts that are no longer needed."
+owner = "Application owners"
+leverage = ["removes-class"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "examples/1000-web-applications.md"
+
+# ---------------------------------------------------------------------------
+# Isolate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "external-portal"
+title = "Give suppliers a small portal instead of the internal application"
+layer = "application"
+strategy = "isolate"
+also = [["application", "substitute"]]
+details_idea = true
+summary = "Build or buy a small external portal that does only what suppliers or customers need, such as uploading invoices and checking their status. It passes data to the internal application through a narrow interface, and external users get no account on the internal application."
+removes = "External accounts on the internal application that handles approvals and payments, and its exposure to the internet. A compromised supplier account reaches the portal's few functions, not the internal application."
+remains = "The portal, its data and the interface to the internal application. Data passed through that interface has to be checked like any external input."
+routes_around = [
+  "Old supplier accounts on the internal application that were never removed",
+  "Email and phone channels that change the same data without the portal",
+  "Direct access to the interface between the portal and the internal application",
+  "Staff who act in the internal application on a supplier's request",
+]
+verify = [
+  "Count external accounts on the internal application, before and after.",
+  "With a supplier test account, try to reach the internal application and the interface behind the portal.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Suppliers lose functions they used in the internal application. Decide openly which ones they need."
+owner = "Application owners"
+leverage = []
+starting_points = ["supplier-account", "anonymous-internet-user"]
+scenarios = ["supply chain", "initial access"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "isolate-file-uploads"
+title = "Store and serve uploaded files apart from the application"
+layer = "application"
+strategy = "isolate"
+summary = "Write uploads to separate storage where nothing executes, and serve them as downloads from a separate domain. Process them, for example to convert or scan, in a separate worker without access to the application's secrets."
+removes = "Uploaded files that run as code on the application server, such as web shells, and uploaded HTML or SVG files that run script in the application's origin."
+remains = "The processing worker and the parsers in it, such as image and document libraries. Staff who open uploaded files on their own devices."
+routes_around = [
+  "Other upload paths, such as profile pictures, imports, API endpoints and mail-in addresses",
+  "Old upload folders still under the web root",
+  "Previews or thumbnails generated on the application server",
+  "Archives that unpack into the application's directories",
+]
+verify = [
+  "Upload a harmless test script and an HTML file through every upload path, then request them. Neither should run.",
+  "List the upload paths of each application and where their files end up, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Links to uploaded files change, and some file types no longer display inline."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access"]
+link = "layers/application/README.md"
+
+# ---------------------------------------------------------------------------
+# Choke Points
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "identity-aware-proxy"
+title = "Identity-aware proxy in front of all web applications"
+layer = "application"
+strategy = "choke-points"
+also = [["identity", "choke-points"]]
+details_idea = true
+summary = "Put one identity-aware reverse proxy in front of every web application that has no reason to accept anonymous requests. The proxy authenticates before forwarding, and the origins accept requests only through it."
+removes = "Anonymous access to the applications behind it. An agent on the internet reaches one hardened sign-in instead of hundreds of applications, each with its own flaws."
+remains = "The applications and their flaws, for everyone who signs in. The proxy becomes critical and needs hardening, monitoring and a plan for failure."
+routes_around = [
+  "Direct access to the origin servers, by IP address or an old hostname",
+  "Open self-registration that turns anyone into a signed-in user",
+  "Staging and test instances of the same applications",
+  "Applications or paths exempted from the proxy",
+  "API clients and webhooks that get their own route",
+]
+verify = [
+  "From the internet, connect to the origin servers directly and confirm they refuse requests that don't come through the proxy.",
+  "Count the applications that answer anonymous requests before and after.",
+  "Try to register a new account on the applications behind the proxy.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Machine-to-machine traffic, webhooks and public pages need exceptions."
+owner = "Platform team"
+leverage = ["one-for-many", "holds-under-pressure"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "examples/1000-web-applications.md"
+
+[[measure]]
+id = "api-gateway"
+title = "Publish APIs only through one gateway"
+layer = "application"
+strategy = "choke-points"
+summary = "Publish every external API through one API gateway that authenticates callers, accepts only the operations in the API specification and keeps an inventory. Backends accept API requests only from the gateway."
+removes = "Undocumented and forgotten API endpoints reachable from the internet, and backends that each handle authentication in their own way."
+remains = "The published operations and their flaws, including authorization mistakes inside them. The gateway becomes critical."
+routes_around = [
+  "Mobile and partner backends published on their own hostnames",
+  "Direct access to backends by IP address or an old hostname",
+  "Webhooks and callbacks given their own route",
+  "Operations added to the specification without review",
+]
+verify = [
+  "From outside, call each backend directly. It should refuse requests that didn't come through the gateway.",
+  "Compare the gateway inventory with the API hostnames found in DNS, certificate logs and mobile apps.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Teams can no longer publish an API on their own. The gateway needs capacity and a release process that keeps up."
+owner = "Platform team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["data theft", "initial access"]
+link = "examples/1000-web-applications.md"
+
+[[measure]]
+id = "one-path-for-bank-detail-changes"
+title = "One controlled path for changes to bank details"
+layer = "application"
+strategy = "choke-points"
+summary = "Allow changes to supplier, customer or payroll bank details only through one workflow. It confirms each change through a contact already on file, not the one in the request, and needs a second person's approval. Edits to these fields are blocked everywhere else."
+removes = "Payment diversion through a forged email, a phone call, or a compromised account that edits bank details directly in an application."
+remains = "The workflow and the people who run it. The contact data on file has to be protected against changes too."
+routes_around = [
+  "Bulk imports and interfaces that update master data without the workflow",
+  "Administrators who can edit the database or the master data directly",
+  "Urgent exceptions approved by phone or email",
+  "Other applications that keep their own copy of the bank details",
+]
+verify = [
+  "Try to change a test supplier's bank details through the portal, the API, an import and the internal application. Only the workflow should succeed.",
+  "Count bank detail changes made outside the workflow over a quarter, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Legitimate changes take a day or two longer. Suppliers need to know the process."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account", "compromised-employee-account"]
+scenarios = ["fraud"]
+link = "layers/application/README.md"
+
+# ---------------------------------------------------------------------------
+# Substitute
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "task-specific-interface"
+title = "Replace a full admin interface with a tool for one task"
+layer = "application"
+strategy = "substitute"
+details_idea = true
+summary = "Where a team uses a full admin interface, direct database access or an API that exposes everything for one recurring task, build a narrow interface for that task, such as looking up one customer by ticket number or resending an invoice. Then remove the team's access to the full interface."
+removes = "Broad functions available to every account in the team. A compromised support account can do the one task, not browse, change or export everything."
+remains = "The narrow interface and the task itself, which can still be abused one record at a time. The full interface stays for the few who need it."
+routes_around = [
+  "Access to the full interface kept as a fallback",
+  "Exports and reports that still offer everything",
+  "The API behind the full interface, still open to the same accounts",
+]
+verify = [
+  "Count accounts with access to the full interface or the database, before and after.",
+  "With a support test account, try to reach the full interface and its API.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Tasks the narrow tool doesn't cover need an escalation path, or people ask for full access again."
+owner = "Application owners"
+leverage = []
+starting_points = ["compromised-employee-account", "supplier-account"]
+scenarios = ["data theft", "privilege escalation"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "static-public-website"
+title = "Serve the public website as static files"
+layer = "application"
+strategy = "substitute"
+summary = "Generate the public website from the content management system as static files and publish only those. The editing system runs internally, and forms and search use small separate services."
+removes = "The content management system on the internet: its login page, plugins, database and server-side code. The public site itself no longer processes input."
+remains = "The editing system, the build and publishing pipeline, the hosting platform, and the separate services for forms and search."
+routes_around = [
+  "The old CMS instance still running under another hostname or address",
+  "The editing system published to the internet for convenience",
+  "Third-party scripts loaded into the pages",
+  "Form and search services with their own flaws",
+]
+verify = [
+  "From outside, request the CMS login, admin and plugin paths on every hostname, before and after.",
+  "Confirm that the editing system isn't reachable from the internet.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Personalized content and some plugins stop working. Editors wait for a build before changes go live."
+owner = "Application owners"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access"]
+link = "layers/application/README.md"
+
+# ---------------------------------------------------------------------------
+# Limit Time
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "enable-on-demand"
+title = "Switch on rarely used functions only when needed"
+layer = "application"
+strategy = "limit-time"
+details_idea = true
+summary = "Keep functions that are needed only now and then switched off, such as bulk imports and exports, data migration endpoints, setup wizards and maintenance endpoints. Switch them on for a set window through a logged change that switches them off again automatically."
+removes = "Powerful functions that are reachable all year but used on a few days a year."
+remains = "The window itself, and whoever can open it. The switch becomes a target."
+routes_around = [
+  "Windows that are opened and never closed, because switching off is manual",
+  "The same function in another interface, such as an API or a command line tool",
+  "Switches that an application administrator or an API call can flip without approval",
+]
+verify = [
+  "Outside the window, call each function from the starting point. It should be unavailable.",
+  "List the functions that are on outside a window, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Urgent work waits for the window. Opening it has to be quick, or people leave functions on."
+owner = "Application owners"
+leverage = []
+starting_points = []
+scenarios = ["data theft", "initial access"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "expire-feature-flags"
+title = "Give feature flags an end date"
+layer = "application"
+strategy = "limit-time"
+summary = "Give every feature flag an owner and an end date. When the date is reached, remove the flag and the code path that is no longer used. Enforce flags on the server, not only by hiding buttons in the interface."
+removes = "Unfinished, retired and test features that stay in production for years behind a flag, reachable by calling the API directly or by flipping the flag."
+remains = "Flags within their lifetime and the code behind them. The flag service itself, which can switch features on for everyone."
+routes_around = [
+  "Features hidden only in the user interface while the API still accepts calls",
+  "Flags that a request parameter, header or cookie can set",
+  "End dates extended without review",
+  "Flag settings that anyone with access to the flag service can change",
+]
+verify = [
+  "Count flags past their end date, before and after.",
+  "For a feature that is off, call its API endpoints directly. They should refuse.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Removing old code paths takes developer time and testing."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "privilege escalation"]
+link = "layers/application/README.md"
+
+[[measure]]
+id = "expire-test-instances"
+title = "Remove staging and preview instances automatically"
+layer = "application"
+strategy = "limit-time"
+summary = "Create staging, test and preview instances from the pipeline with an expiry date, and delete them automatically when the date passes or the branch is merged. Long-lived staging instances get an owner and sit behind authentication."
+removes = "Forgotten instances of an application with debug settings, test accounts, open registration and sometimes copies of production data."
+remains = "Instances within their lifetime, long-lived staging with an owner, and the data and credentials copied into them."
+routes_around = [
+  "Instances created by hand outside the pipeline",
+  "DNS records that still point at deleted cloud resources, which someone else can take over",
+  "Copies of production data left in storage after the instance is gone",
+  "Test accounts and secrets that also work in production",
+]
+verify = [
+  "Count reachable staging, test and preview hostnames found in DNS and certificate logs, before and after.",
+  "Check that each remaining instance has an owner and an expiry date.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Testers lose environments they relied on. Make it easy to create a new one."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "layers/application/README.md"

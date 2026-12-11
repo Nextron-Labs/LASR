@@ -1,0 +1,467 @@
+# Measures for the identity layer. Format: see README.md in this folder.
+
+# ---------------------------------------------------------------------------
+# Eliminate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "remove-stale-accounts"
+title = "Disable and remove stale accounts"
+layer = "identity"
+strategy = "eliminate"
+details_idea = true
+summary = "Find accounts without a recent sign-in, such as leavers, test accounts, old guest accounts and unused service accounts. Disable them first, then delete them after a waiting period."
+removes = "Working credentials that nobody uses and nobody watches. Password spraying and passwords leaked years ago find fewer accounts that still open something."
+remains = "Active accounts, and accounts used so rarely that they look stale, such as those for a yearly job. The sign-in data has to be reliable: the replicated last-logon value in Active Directory can lag by up to two weeks."
+routes_around = [
+  "Local accounts inside applications and appliances that the directory doesn't know about",
+  "Guest accounts from other organizations' tenants",
+  "Service accounts whose password never expires and that nobody claims",
+  "API keys and tokens issued by applications that don't check whether the account is still enabled",
+  "Accounts enabled again later without review",
+]
+verify = [
+  "Count enabled accounts without a sign-in in the last 90 days, before and after.",
+  "Try a disabled test account against the identity provider, VPN, mail and the applications that have their own sign-in.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "An account used only for a quarterly or yearly task can break. Disable first and delete later."
+owner = "Identity team"
+leverage = ["quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account", "supplier-account"]
+scenarios = ["initial access", "persistence"]
+link = "layers/identity/README.md"
+case = { text = "Midnight Blizzard used a password spray to take over an old test account in a non-production Microsoft tenant that had no MFA. From there it found an old test OAuth application and used it to reach Microsoft's corporate environment.", source = "Microsoft Threat Intelligence, Midnight Blizzard: Guidance for responders on nation-state attack, January 2024", url = "https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/", confirm = false }
+
+[[measure]]
+id = "block-legacy-authentication"
+title = "Block legacy authentication"
+layer = "identity"
+strategy = "eliminate"
+summary = "Turn off sign-in protocols that accept a password alone, such as basic authentication for IMAP, POP and SMTP AUTH, and app passwords. Block what remains with a conditional access policy for legacy clients."
+removes = "Sign-ins that skip MFA because the protocol can't ask for it. A sprayed or leaked password no longer opens a mailbox through an old protocol."
+remains = "Modern sign-ins with their own weaknesses, such as phishable MFA methods and stolen session tokens. On-premises mail servers and appliances that accept basic authentication need a change of their own."
+routes_around = [
+  "Printers, scanners and business applications that send mail with SMTP AUTH and were given an exception",
+  "On-premises Exchange or other mail servers published to the internet",
+  "App passwords created before the change",
+  "Other services that accept a password alone, such as VPN gateways or LDAP binds in applications",
+]
+verify = [
+  "Filter the sign-in logs for legacy authentication clients over 30 days, before and after.",
+  "From outside, try IMAP, POP and SMTP AUTH with a test account's password. Each should be refused.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old mail clients, devices and scripts stop working. Move devices that send mail to a relay or to a method that supports OAuth first."
+owner = "Identity team"
+leverage = ["removes-class", "one-for-many"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "layers/identity/README.md"
+
+# ---------------------------------------------------------------------------
+# Restrict
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "require-managed-devices"
+title = "Allow sign-ins to sensitive applications only from managed devices"
+layer = "identity"
+strategy = "restrict"
+summary = "Use conditional access to require a managed, compliant device for admin portals, mail, file storage and other sensitive applications. Where people work from a few known places, add a location condition."
+removes = "Sign-ins from the attacker's own machine. A phished password and MFA code, or a password from an infostealer log, no longer open the covered applications from an unmanaged device."
+remains = "The managed devices themselves. Malware on a managed device can use the sessions there, and tokens already issued may work elsewhere until they expire. The check is only as strong as the rules for enrolling a device."
+routes_around = [
+  "Applications and users excluded from the policy, often for a project or an executive",
+  "Device registration or enrollment open to anyone with a valid password",
+  "Legacy authentication and other clients the policy doesn't cover",
+  "Session cookies or refresh tokens stolen from a managed device",
+]
+verify = [
+  "From an unmanaged test machine, sign in with a valid test account to each covered application. It should fail.",
+  "List the exclusions in each policy, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Personal devices and supplier laptops lose access. They need a managed alternative, such as a virtual desktop."
+owner = "Identity team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access", "data theft"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "protect-mfa-registration-and-recovery"
+title = "Protect MFA registration and account recovery"
+layer = "identity"
+strategy = "restrict"
+summary = "Allow new sign-in methods to be registered only from a managed device or a known location, or with a one-time pass handed over in person. Helpdesk resets of passwords and MFA need a verified identity check, and the helpdesk can't reset admin accounts."
+removes = "Two common ways around strong sign-in: an attacker with a stolen password registers their own MFA method, or calls the helpdesk and asks for a reset."
+remains = "The registration and recovery paths that are left, and the people who run them. The identity check at the helpdesk becomes a target for social engineering."
+routes_around = [
+  "Accounts without any MFA method yet, where the first registration wins",
+  "Self-service password reset with weak proof, such as a code sent to a phone number an attacker can take over",
+  "Managers or IT staff who can reset accounts outside the helpdesk process",
+  "Outsourced helpdesks with their own procedures",
+]
+verify = [
+  "With a test account's password, try to add a new MFA method from an unmanaged device.",
+  "With management approval, call the helpdesk and ask for an MFA reset for a test account.",
+  "Count accounts without a registered MFA method, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "New employees and people who lose their phone need a clear onboarding and replacement path, or they are locked out."
+owner = "Identity team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "persistence", "privilege escalation"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "block-device-code-flow"
+title = "Block device code sign-in where nobody needs it"
+layer = "identity"
+strategy = "restrict"
+summary = "Block the device code flow with conditional access. Allow it only for the devices and accounts that need it, such as meeting room systems."
+removes = "A phishing technique that needs no fake sign-in page. The victim enters a code on the real sign-in page, and the attacker receives tokens for the victim's account."
+remains = "The exceptions, and other sign-in flows that can be abused in similar ways. Tokens obtained before the block stay valid until they expire or are revoked."
+routes_around = [
+  "Accounts and devices excluded for meeting rooms, kiosks or command line tools",
+  "Other tenants or identity providers where the same users can sign in",
+  "Consent phishing for OAuth applications, which also yields tokens without a password",
+]
+verify = [
+  "Start a device code sign-in with a test account that isn't in the exception. It should be refused.",
+  "Check the sign-in logs for device code sign-ins over 30 days, before and after.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Command line tools and devices without a browser that rely on the flow stop working unless they are excepted."
+owner = "Identity team"
+leverage = ["quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+case = { text = "Storm-2372 sent lures disguised as Teams meeting invitations. Victims entered a device code on the real Microsoft sign-in page, and the attackers received access and refresh tokens for their accounts. Microsoft recommends blocking device code flow wherever possible.", source = "Microsoft Threat Intelligence, Storm-2372 conducts device code phishing campaign, February 2025", url = "https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/", confirm = false }
+
+# ---------------------------------------------------------------------------
+# Isolate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "separate-admin-accounts"
+title = "Separate admin accounts for privileged work"
+layer = "identity"
+strategy = "isolate"
+details_idea = true
+summary = "Give administrators a second account for privileged work, without a mailbox and without web browsing. Keep cloud admin roles on cloud-only accounts that aren't synced from Active Directory, and use admin accounts only from dedicated admin devices."
+removes = "The path from a phishing email or a malicious website straight into an admin session. A compromised everyday account no longer carries admin rights, and a compromised on-premises directory no longer controls the cloud admin accounts."
+remains = "The admin accounts and the devices they are used on. The benefit depends on keeping them apart in daily work."
+routes_around = [
+  "Admin rights left on the everyday account after the split",
+  "Admin accounts used on ordinary workstations, where their credentials end up in memory",
+  "Password reset for admin accounts through the everyday mailbox or phone",
+  "Admin passwords stored in a wiki or a shared vault folder",
+]
+verify = [
+  "List everyday accounts that hold privileged roles or group memberships, before and after.",
+  "Check the sign-in logs for admin accounts used from devices other than admin devices.",
+  "Confirm that admin accounts have no mailbox and can't browse the web.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators switch accounts more often. Without dedicated devices the separation is weaker, but email and browsing still leave the admin session."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["privilege escalation", "lateral movement", "ransomware"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "windows-laps"
+title = "Unique local admin passwords with Windows LAPS"
+layer = "identity"
+strategy = "isolate"
+summary = "Use Windows LAPS to give the local administrator account on every Windows client and server its own random password. The password is stored in Active Directory or Entra ID and rotated on a schedule and, if configured, after each use."
+removes = "One local admin password, or its hash, that works on many machines. Taking over one computer no longer gives local admin on the next."
+remains = "The right to read the stored passwords. Whoever holds it has local admin on every machine it covers, so that right becomes as valuable as the machines."
+routes_around = [
+  "Other local accounts with shared passwords, created by imaging or by support tools",
+  "Domain accounts that are local admin on many machines, such as helpdesk or deployment accounts",
+  "Broad read rights on the password attribute in Active Directory",
+  "Machines outside the policy, such as non-Windows systems, appliances and servers in other domains",
+]
+verify = [
+  "Take the local admin password of one test machine and try it on others. It should fail.",
+  "List who can read the stored passwords, before and after.",
+  "Count machines without a stored password that is newer than the rotation interval.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Support processes that rely on a known local password must look it up instead. A machine that can't reach the directory keeps its last password until it reconnects."
+owner = "Identity team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "confine-domain-admins"
+title = "Keep domain admin accounts off ordinary systems"
+layer = "identity"
+strategy = "isolate"
+summary = "Deny domain admins and other Tier 0 accounts the right to sign in to workstations and member servers, and add them to the Protected Users group. They sign in only to domain controllers and dedicated admin systems."
+removes = "Domain admin credentials left behind on a workstation or server that an attacker already controls. Protected Users also stops NTLM, delegation and cached credentials for these accounts."
+remains = "Domain controllers, admin systems and everything that can control them, such as backup, virtualization and management agents."
+routes_around = [
+  "Other accounts with equivalent rights, through nested groups or directory replication rights",
+  "Service accounts that run with domain admin rights on member servers",
+  "Scheduled tasks and services configured with a domain admin password",
+  "Management agents that run as SYSTEM on domain controllers",
+]
+verify = [
+  "With a test domain admin account, try to sign in to a workstation and a member server. It should fail.",
+  "List Tier 0 accounts that aren't in Protected Users, and the systems where they signed in over 30 days.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Admins who use domain admin rights for everyday server work need scoped accounts first. Service and computer accounts must not be put into Protected Users."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement", "ransomware"]
+link = "layers/identity/README.md"
+
+# ---------------------------------------------------------------------------
+# Choke Points
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "single-identity-provider"
+title = "Require sign-in through the central identity provider"
+layer = "identity"
+strategy = "choke-points"
+details_idea = true
+summary = "Connect every application, SaaS and internal, to the central identity provider with SAML or OpenID Connect, and provision and remove accounts from there. Turn off local sign-in in each application, except one documented emergency account."
+removes = "Separate passwords per application that skip MFA, device checks and the leaver process. Disabling a person in one place stops new sign-ins everywhere that is connected."
+remains = "The identity provider, which now decides every sign-in and needs the strongest protection and a plan for failure. Sessions and API keys that applications issue themselves outlive a disabled account."
+routes_around = [
+  "Local accounts left enabled in the application next to single sign-on",
+  "API keys and personal access tokens the application issues itself",
+  "Applications that don't support single sign-on and keep their own passwords",
+  "Legacy protocols such as IMAP or LDAP that the identity provider doesn't see",
+]
+verify = [
+  "For each application, try to sign in with a local password. Count the applications where it works, before and after.",
+  "Disable a test account in the identity provider and confirm that new sign-ins fail in every connected application.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Some vendors charge extra for single sign-on or don't offer it. An outage of the identity provider blocks every connected application."
+owner = "Identity team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access", "data theft", "extortion"]
+link = "layers/identity/README.md"
+case = { text = "UNC5537 signed in to Snowflake customer instances with credentials from infostealer logs, some stolen years earlier, and stole data for extortion. The affected accounts needed only a username and password, without MFA, and had no network allow list.", source = "Mandiant, UNC5537 Targets Snowflake Customer Instances for Data Theft and Extortion, June 2024", url = "https://cloud.google.com/blog/topics/threat-intelligence/unc5537-snowflake-data-theft-extortion", confirm = false }
+
+[[measure]]
+id = "narrow-break-glass"
+title = "Keep emergency accounts few, strong and watched"
+layer = "identity"
+strategy = "choke-points"
+summary = "Keep a small number of cloud-only emergency accounts, such as two, excluded from conditional access. Protect them with FIDO2 security keys kept in a safe, alert on every sign-in, and remove all other exclusions from sign-in policies."
+removes = "Undocumented ways around the identity provider's policies: forgotten exclusions, old admin accounts with a password only, shared emergency passwords."
+remains = "The emergency accounts. They bypass the policies on purpose, so their keys, the alert and the people who can open the safe become critical."
+routes_around = [
+  "Exclusions added to policies for a project, a test or an executive",
+  "Emergency accounts that still have a password as their only sign-in method",
+  "Admin accounts in applications and on-premises systems that the emergency plan doesn't cover",
+]
+verify = [
+  "List all accounts and groups excluded from each conditional access policy, before and after.",
+  "Sign in with an emergency account in a planned test and confirm that the alert arrives.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "None in normal operation. The procedure for using the accounts has to be tested, or it fails when it is needed."
+owner = "Identity team"
+leverage = ["quick-effect"]
+starting_points = []
+scenarios = ["initial access", "privilege escalation", "persistence"]
+link = "layers/identity/README.md"
+
+# ---------------------------------------------------------------------------
+# Substitute
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "phishing-resistant-mfa"
+title = "Replace passwords and one-time codes with FIDO2"
+layer = "identity"
+strategy = "substitute"
+details_idea = true
+summary = "Move users to phishing-resistant sign-in: FIDO2 security keys, passkeys, Windows Hello for Business or certificate-based authentication. Require it with an authentication strength policy, starting with administrators, and remove SMS, voice calls, one-time codes and push approvals for those who have moved."
+removes = "Credential phishing, phishing proxies that relay passwords and one-time codes, and push bombing. The authenticator answers only the real site's domain, so a look-alike page gets nothing it can use."
+remains = "Sessions after sign-in: an infostealer on the device can still copy session cookies and tokens. Enrollment, recovery and the helpdesk become the easiest way in."
+routes_around = [
+  "Fallback methods left enabled, such as SMS or one-time codes",
+  "Account recovery and helpdesk resets that hand out a temporary password",
+  "Session cookies and refresh tokens stolen from the device",
+  "Legacy protocols and applications outside the identity provider",
+]
+verify = [
+  "Count accounts that can still sign in with a password, a one-time code or a push approval, before and after.",
+  "In a lab, run a phishing proxy against a migrated test account. The sign-in should fail.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Users need security keys or compatible devices, and a way to replace a lost key. Shared workstations, kiosks and some older applications need a plan."
+owner = "Identity team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "managed-service-identities"
+title = "Replace service account passwords with managed identities"
+layer = "identity"
+strategy = "substitute"
+summary = "Run Windows services and scheduled tasks as group managed service accounts (gMSA), and cloud workloads with managed or workload identities instead of stored keys and client secrets. The platform creates and rotates the credential, and no person knows it."
+removes = "Service account passwords that never change and sit in scripts and configuration files. A gMSA password is long and random, so cracking a captured Kerberos service ticket offline doesn't work."
+remains = "Who may retrieve the managed password or use the identity. Code running on the workload can still obtain its tokens, for example from the metadata service, and the identity's permissions stay as broad as before."
+routes_around = [
+  "Old service accounts left enabled after the switch",
+  "Applications that don't support managed accounts and keep a stored password",
+  "Broad rights to retrieve gMSA passwords",
+  "Access keys and client secrets created next to the managed identity",
+]
+verify = [
+  "Count service accounts with a static password older than a year, and those with a service principal name, before and after.",
+  "Try the old service account password after the switch. It should be rejected.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Each service needs testing. Some products support managed accounts only in newer versions."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account", "build-runner"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "phase-out-ntlm"
+title = "Phase out NTLM in favor of Kerberos"
+layer = "identity"
+strategy = "substitute"
+also = [["network", "substitute"]]
+summary = "Audit where NTLM is still used, fix the causes, such as access by IP address or missing service principal names, and then restrict NTLM step by step, starting with domain controllers and servers that hold sensitive data."
+removes = "NTLM relay attacks, and network sign-ins with a stolen NT hash through NTLM."
+remains = "Kerberos and its own attacks, such as cracking service tickets and stealing tickets. While RC4 is allowed in Kerberos, an NT hash still works as a Kerberos key. Local accounts usually still use NTLM."
+routes_around = [
+  "Exceptions for old storage systems, printers and applications that only speak NTLM",
+  "Connections by IP address, which usually fall back to NTLM",
+  "Systems outside the domain, or in trusted domains the policy doesn't cover",
+  "Local accounts with shared passwords",
+]
+verify = [
+  "Count NTLM sign-ins in the security logs, where logon events show the authentication package, before and after.",
+  "In a lab, try an NTLM relay against a restricted server. It should fail.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Applications and devices that need NTLM break when it is restricted. Audit first, and restrict in small steps."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "privilege escalation", "ransomware"]
+link = "layers/identity/README.md"
+
+# ---------------------------------------------------------------------------
+# Limit Time
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "shorten-sessions"
+title = "Shorten sessions and revoke them on reset"
+layer = "identity"
+strategy = "limit-time"
+details_idea = true
+summary = "Set a sign-in frequency for admin portals and sensitive applications, so that sessions end after hours instead of weeks. Revoke sessions and refresh tokens whenever a password is reset, an account is disabled or an incident is handled. Use continuous access evaluation where applications support it."
+removes = "Stolen sessions that keep working for weeks, and access that survives a password reset. After a partial clean-up, an attacker can't come back with an old refresh token."
+remains = "Access tokens already issued, until they expire, often after about an hour, unless the application supports continuous access evaluation. Applications keep their own session cookies, which revocation at the identity provider doesn't end."
+routes_around = [
+  "Applications with their own long sessions or remember-me cookies",
+  "Personal access tokens, API keys and app passwords, which are separate credentials",
+  "Mail forwarding rules and OAuth grants created while the attacker had access",
+  "Persistent browser sessions on unmanaged devices",
+]
+verify = [
+  "Reset the password of a test account with active sessions in a browser, a mobile app and a desktop app. Record how long each keeps working.",
+  "List session and token lifetimes for admin portals and sensitive applications, before and after.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Users sign in more often. Use short sessions where the risk is highest, not everywhere."
+owner = "Identity team"
+leverage = []
+starting_points = []
+scenarios = ["persistence", "data theft"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "device-bound-sessions"
+title = "Bind sessions to the device"
+layer = "identity"
+strategy = "limit-time"
+summary = "Where the browser and the application support it, use Device Bound Session Credentials: a key protected by the device, for example by a TPM, renews short-lived session cookies. Where the identity provider can bind tokens to the device for its own clients, turn that on as well."
+removes = "Long reuse of a session cookie copied by an infostealer. On another device, the copied cookie works only until it expires, after a short time set by the application."
+remains = "Malware on the device itself, which can use the session in place. Browsers, applications and clients without support."
+routes_around = [
+  "Browsers and applications without support, which fall back to ordinary cookies",
+  "Malware that acts through the user's browser on the device",
+  "Long-lived tokens outside the browser, such as personal access tokens",
+]
+verify = [
+  "In a lab, copy a session cookie to another device and record how long it works, before and after.",
+  "List the sensitive applications that bind their sessions, before and after.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Support is still limited across browsers and applications. Protection is weaker on devices without a TPM or similar hardware."
+owner = "Identity team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["initial access", "persistence"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "expire-personal-tokens"
+title = "Set maximum lifetimes for personal access tokens and API keys"
+layer = "identity"
+strategy = "limit-time"
+also = [["trust", "limit-time"]]
+summary = "On code platforms, SaaS applications and cloud consoles, set a maximum lifetime for personal access tokens and API keys, block tokens without an expiry date, and revoke tokens that haven't been used for months."
+removes = "Tokens that keep working for years after they were pasted into a script, a ticket or a laptop backup. Such tokens usually skip MFA and device checks."
+remains = "Tokens within their lifetime, with whatever scope they were given. Owners who renew tokens without thinking."
+routes_around = [
+  "Tokens created before the policy, which may keep their old expiry",
+  "Platforms without a lifetime policy",
+  "SSH keys and app passwords, which are separate credentials",
+  "Service accounts used to hold tokens that never expire",
+]
+verify = [
+  "On each platform, count active tokens without an expiry date or older than the maximum, before and after.",
+  "Try an expired test token. It should be rejected.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Automation that uses a personal token breaks at expiry. Move it to a managed identity or a short-lived credential."
+owner = "Platform team"
+leverage = []
+starting_points = ["compromised-developer-account", "supplier-account"]
+scenarios = ["supply chain", "data theft", "persistence"]
+link = "layers/identity/README.md"

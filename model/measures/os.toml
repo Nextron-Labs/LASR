@@ -1,0 +1,483 @@
+# Measures for the os layer. Format: see README.md in this folder.
+
+# ---------------------------------------------------------------------------
+# Eliminate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "remove-optional-features"
+title = "Remove optional features each system class doesn't need"
+layer = "os"
+strategy = "eliminate"
+details_idea = true
+summary = "Uninstall Windows features and server roles that a system's purpose doesn't need, such as the Windows PowerShell 2.0 engine everywhere and the Windows Subsystem for Linux on ordinary workstations. Keep a list per system class and check it after feature updates."
+removes = "PowerShell 2.0, which runs scripts without the AMSI scanning, script block logging and Constrained Language Mode of later versions. WSL, which adds a second environment with its own programs that allowlisting rules written for Windows programs may not cover. And whatever else a role installed and never used."
+remains = "The features the role needs, and the services and listeners they bring."
+routes_around = [
+  "Feature updates and images that install features again",
+  "Administrators or tools that add features back",
+  "Other software that offers the same capability, such as a virtual machine tool with a Linux guest",
+]
+verify = [
+  "Per system class, list installed features and roles before and after, and again after each feature update.",
+  "As a test user, try to start powershell -version 2 and wsl.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old scripts or installers that ask for PowerShell 2.0, and developers who use WSL, need an exception or an alternative."
+owner = "Client team"
+leverage = ["removes-class"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "lateral movement"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "block-rare-kernel-modules"
+title = "Block kernel modules for rarely used protocols and file systems"
+layer = "os"
+strategy = "eliminate"
+summary = "On Linux servers, stop the kernel from loading modules for network protocols and file systems the server doesn't use, such as DCCP, SCTP, RDS and TIPC, with install rules in modprobe.d. Fixed-function hosts can stop all further module loading after boot with kernel.modules_disabled."
+removes = "Kernel code that an unprivileged process could otherwise get loaded on demand, for example by opening a socket of a rare protocol. Several local root flaws sat in modules like these."
+remains = "Modules the server loads anyway and code built into the kernel. Root can still load modules directly."
+routes_around = [
+  "Protocols and file systems built into the kernel instead of loaded as modules",
+  "Root, which can load a module around the install rules",
+  "Hosts built from images that don't carry the rules",
+]
+verify = [
+  "As an unprivileged user, try to open a socket of each blocked protocol and check that no module loads.",
+  "Compare the loaded modules per server class, before and after.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Few on general servers. Telecom and storage systems that use SCTP or RDS need them."
+owner = "Server team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = []
+scenarios = ["privilege escalation"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "remove-unneeded-suid"
+title = "Remove SUID bits nobody needs"
+layer = "os"
+strategy = "eliminate"
+summary = "List the SUID and SGID programs on each Linux server class and remove the bit from those that no one on that class needs to run with elevated rights. Use the package manager's override mechanism, such as dpkg-statoverride, so updates don't set it again, and mount home, temporary and removable file systems with nosuid."
+removes = "Programs that run as root when an unprivileged user starts them, and with them their flaws. PwnKit, a flaw in the SUID program pkexec published in 2022, gave local root on major Linux distributions in their default installation, and removing the SUID bit from pkexec was the recommended stopgap."
+remains = "The SUID programs that are still needed, such as sudo and passwd, and every other way to elevate."
+routes_around = [
+  "Package updates that restore the bit where no override is set",
+  "SUID programs in containers, home directories or mounted file systems without nosuid",
+  "Other elevation paths, such as file capabilities and services running as root",
+]
+verify = [
+  "Search for SUID and SGID files on each server class before and after, and again after updates.",
+  "As a test user, run a local privilege escalation check and compare its findings.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Users who relied on a removed program, for example to change their login shell or mount devices, can no longer do so."
+owner = "Server team"
+leverage = []
+starting_points = []
+scenarios = ["privilege escalation"]
+link = "layers/os/README.md"
+
+# ---------------------------------------------------------------------------
+# Restrict
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "close-kernel-interfaces"
+title = "Close kernel interfaces unprivileged code doesn't need"
+layer = "os"
+strategy = "restrict"
+details_idea = true
+summary = "On Linux hosts whose workloads don't need them, turn off io_uring (kernel.io_uring_disabled, from Linux 6.6), unprivileged eBPF (kernel.unprivileged_bpf_disabled) and unprivileged user namespaces, and limit ptrace (kernel.yama.ptrace_scope). Check first which software relies on them."
+removes = "Large and complex kernel interfaces as a way for an unprivileged process, or code in a container, to reach kernel flaws and become root."
+remains = "The system calls every program needs, and the rest of the kernel's attack surface. Hosts whose workloads need an interface keep it."
+routes_around = [
+  "Hosts where an interface stays on for one workload, such as rootless containers that need user namespaces",
+  "Older kernels without the switch, such as io_uring before Linux 6.6 without a distribution backport",
+  "Processes that already have the privileges the switches don't cover",
+  "Settings that a new image or kernel update resets",
+]
+verify = [
+  "As an unprivileged user, try to create a user namespace, load an eBPF program and set up an io_uring instance, before and after.",
+  "Read the settings on each host class through configuration management.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Browser sandboxes, rootless containers, some build tools and systemd sandboxing features use user namespaces. Some high-performance I/O software uses io_uring, and debuggers need ptrace."
+owner = "Server team"
+leverage = ["removes-class", "one-for-many"]
+starting_points = []
+scenarios = ["privilege escalation"]
+link = "layers/os/README.md"
+case = { text = "In Google's kCTF vulnerability reward program, 60% of the Linux kernel exploits submitted over one year used io_uring. Google then disabled io_uring on ChromeOS and made it unreachable for Android apps.", source = "Google Security Blog, June 14, 2023", url = "https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html", confirm = false }
+
+[[measure]]
+id = "lsa-protection"
+title = "Run LSASS as a protected process"
+layer = "os"
+strategy = "restrict"
+summary = "Turn on LSA protection on Windows clients and servers, so that only protected, signed processes can read LSASS memory, after an audit run that finds plug-ins that would fail to load. Where it can't be turned on yet, the Defender attack surface reduction rule that blocks credential stealing from LSASS covers part of the ground."
+removes = "Dumping credentials from LSASS with ordinary tools, even for an attacker with administrator rights."
+remains = "An attacker who reaches the kernel, for example with a vulnerable driver, can remove the protection. Credentials outside LSASS stay readable."
+routes_around = [
+  "Vulnerable signed drivers that switch the protection off",
+  "Systems where it stays off for an old smart card, VPN or password filter plug-in",
+  "Credentials outside LSASS, such as browser stores, configuration files and cached logons",
+  "Recording credentials as users type them on a compromised machine",
+]
+verify = [
+  "Check on each system class that LSASS runs as a protected process, not just that the setting exists.",
+  "As a test administrator, try to read LSASS memory with a harmless test tool.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Unsigned or incompatible LSA plug-ins and password filters stop loading. Some security and backup agents need an update."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "lateral movement"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "no-local-admin-everyday"
+title = "Take local admin rights away from everyday accounts"
+layer = "os"
+strategy = "restrict"
+summary = "Remove the accounts people use for mail and browsing from the local Administrators group on clients and servers, and enforce the group's membership centrally so it doesn't grow back. Meet the remaining needs through software distribution or a controlled elevation path."
+removes = "Administrator rights for code that runs in a user's session, such as a malicious attachment or a compromised browser. Without a further flaw, that code can no longer install drivers, switch off protection or read other users' credentials."
+remains = "Everything the user can do without admin rights, including their own files and sessions. Local privilege escalation becomes the attacker's next step."
+routes_around = [
+  "Local privilege escalation through unpatched flaws, writable services or scheduled tasks",
+  "Exceptions for developers and power users that become permanent",
+  "Other groups with similar power, such as Backup Operators or the docker group",
+  "Local administrator accounts whose password users know",
+]
+verify = [
+  "Count the members of the local Administrators group per device class, before and after.",
+  "Sign in as a typical user and try to install a driver or stop the endpoint protection service.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Users can no longer install software or change some settings themselves. Expect requests, and offer a quick way to handle them."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["ransomware", "privilege escalation"]
+link = "layers/os/README.md"
+
+# ---------------------------------------------------------------------------
+# Isolate
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "credential-guard"
+title = "Turn on Credential Guard"
+layer = "os"
+strategy = "isolate"
+details_idea = true
+summary = "Keep NTLM hashes and Kerberos ticket-granting tickets of domain accounts in an environment separated by virtualization, so that reading LSASS memory no longer yields them."
+removes = "Reusable domain credentials in LSASS memory, for an attacker who gains administrator rights on a client."
+remains = "Credentials outside LSASS, such as browser stores and configuration files, and the rights of the signed-in user."
+routes_around = [
+  "Systems where it was switched off for compatibility",
+  "Local accounts and credentials typed into a compromised machine",
+]
+verify = ["Check that Credential Guard is running, not just configured, on each system class."]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "NTLMv1, unconstrained Kerberos delegation and Wi-Fi or VPN setups that rely on MS-CHAPv2 with saved credentials stop working."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "lateral movement"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "own-kernel-for-untrusted-code"
+title = "Give untrusted workloads their own kernel"
+layer = "os"
+strategy = "isolate"
+also = [["execution", "isolate"]]
+summary = "Run workloads that execute code from outside, such as customer code, pull request builds or plugins, in micro VMs, for example with Firecracker or Kata Containers, or with a user-space kernel such as gVisor, instead of in ordinary containers that share the host's kernel."
+removes = "Direct access to the host kernel's system calls for that code. A kernel flaw reached from the workload no longer gives control of the host and every other workload on it."
+remains = "The sandbox's own interface to the host, which is smaller but not zero. The network, storage and credentials the workload is given."
+routes_around = [
+  "Workloads that run without the sandboxed runtime because nobody selected it",
+  "Host mounts, devices and sockets passed into the sandbox",
+  "Flaws in the hypervisor or the sandbox itself",
+  "Credentials and network access granted to the workload",
+]
+verify = [
+  "List the workloads that run outside code and check which runtime each one uses.",
+  "From inside a sandboxed workload, check which kernel answers and which host resources are visible.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Some system calls and devices aren't supported, and start-up and I/O can be slower. Some workloads need changes."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user", "build-runner"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "admin-credentials-off-servers"
+title = "Keep admin credentials off the servers you connect to"
+layer = "os"
+strategy = "isolate"
+also = [["identity", "isolate"]]
+summary = "Connect to Windows servers with Remote Credential Guard, so that reusable credentials don't land in the server's memory. For SSH, use ProxyJump instead of agent forwarding, and turn agent forwarding off on servers."
+removes = "Admin credentials and forwarded SSH agents on servers, where anyone with administrator or root rights there can take them and use them elsewhere."
+remains = "The session while it is open: an attacker on the server can act within it. Credentials typed on the server, for example into a tool, still land there."
+routes_around = [
+  "Administrators who connect with plain RDP or forward their agent out of habit",
+  "Credentials typed on the server, such as with runas or in tool logins",
+  "Service accounts whose passwords the server keeps to run services and tasks",
+  "Client tools that forward the agent by default",
+]
+verify = [
+  "After an admin session ends, look for that admin's reusable credentials in the server's memory with a test tool.",
+  "Check server and client SSH configurations across the fleet for agent forwarding.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Remote Credential Guard needs Kerberos and current Windows versions. Restricted Admin mode, the older alternative, lets someone who holds the admin's hash sign in over RDP."
+owner = "Server team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/os/README.md"
+
+# ---------------------------------------------------------------------------
+# Choke Points
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "one-elevation-path"
+title = "Route every elevation through one checked path"
+layer = "os"
+strategy = "choke-points"
+details_idea = true
+summary = "Allow elevation to administrator or root only through one mechanism that checks and records it, such as sudo with narrow rules or an endpoint privilege management tool. Then remove the paths around it."
+removes = "Elevation paths that nobody checks or records, for the users and services the path covers."
+remains = "The elevation path itself, its rules and its administrators, which become the target. Kernel flaws stay a route to root."
+routes_around = [
+  "SUID programs, and services or scheduled tasks that run writable files as SYSTEM or root",
+  "Leftover memberships in local Administrators, wheel or the docker group",
+  "Sudo rules that allow editors, pagers, interpreters or wildcards, which open a root shell",
+  "Credentials of other administrators left on the host",
+]
+verify = [
+  "Run a local privilege escalation enumeration tool as an ordinary user before and after, and count its findings.",
+  "List sudo rules and local admin memberships per server class.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Admins lose habits such as sudo su. Automation that elevates needs its own narrow rules."
+owner = "Server team"
+leverage = []
+starting_points = []
+scenarios = ["privilege escalation", "ransomware"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "block-vulnerable-drivers"
+title = "Block known vulnerable drivers"
+layer = "os"
+strategy = "choke-points"
+also = [["execution", "restrict"]]
+summary = "Keep Microsoft's vulnerable driver blocklist on, turn on memory integrity (HVCI) where hardware and drivers allow, and deploy the current published blocklist as an App Control policy, because the copy built into Windows can lag behind the published list. With Microsoft Defender, the attack surface reduction rule against abuse of vulnerable signed drivers adds a second check."
+removes = "Known vulnerable signed drivers as a way from administrator rights into the kernel. Ransomware operators bring such drivers to switch off endpoint protection."
+remains = "Vulnerable drivers that aren't on the list yet, and everything an administrator can do without the kernel."
+routes_around = [
+  "Newly found vulnerable drivers the list doesn't include yet",
+  "Systems where memory integrity or the blocklist is off for compatibility",
+  "Administrators who switch the protection off and restart",
+]
+verify = [
+  "Check on each system class that the blocklist and memory integrity are on, not just configured.",
+  "In a lab, try to load a driver from the blocklist and confirm that Windows refuses it.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Old drivers for hardware, monitoring or games can stop loading. Memory integrity needs compatible drivers."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "privilege escalation"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "no-privileged-pods"
+title = "Keep privileged pods out at admission"
+layer = "os"
+strategy = "choke-points"
+summary = "Enforce the baseline Pod Security Standard in every Kubernetes namespace, and the restricted one where workloads allow, so that the cluster rejects privileged containers, host namespaces, host path mounts and added capabilities. Keep the list of exempt namespaces short and owned."
+removes = "The step from being allowed to create pods to root on a node, for developers, pipelines and anyone who holds their credentials."
+remains = "Exempt namespaces and their workloads, such as node agents and storage drivers, and kernel flaws reachable from an ordinary container."
+routes_around = [
+  "Workloads in exempt namespaces, and anyone who can create pods there",
+  "Cluster administrators who change namespace labels",
+  "Access to the container runtime socket on a node",
+  "Other clusters where the standard isn't enforced",
+]
+verify = [
+  "With a developer test account, try to create a privileged pod and one with a host path mount in each namespace.",
+  "List the namespaces that don't enforce baseline or restricted, and who can create pods in them.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Monitoring agents, storage drivers and some operators need host access and have to run in exempt namespaces."
+owner = "Platform team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-developer-account", "build-runner"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/os/README.md"
+
+# ---------------------------------------------------------------------------
+# Substitute
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "minimal-os-images"
+title = "Use minimal and immutable OS images"
+layer = "os"
+strategy = "substitute"
+details_idea = true
+summary = "Install Windows servers as Server Core and use container-optimized, immutable systems, such as Bottlerocket, Flatcar or Talos, for container hosts. Build each server class from a minimal base image with only what its role needs."
+removes = "Desktop components, browsers, shells, package managers and tools that the role doesn't use, on every host built from the image. What isn't in the image can't be enabled, abused or forgotten."
+remains = "The services the role needs, remote management interfaces and whatever the image still contains."
+routes_around = [
+  "Servers installed with the full desktop for one tool that needs it",
+  "Admin or debug containers that bring a full toolset onto an immutable host",
+  "Old servers that nobody moves to the new image",
+]
+verify = [
+  "Count installed packages or features per server class, before and after.",
+  "Count the hosts still built from the old image.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Some admin tools and agents don't run on Server Core or immutable hosts. Admins have to work remotely and change habits."
+owner = "Server team"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["privilege escalation", "persistence"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "minimal-container-images"
+title = "Run containers from minimal images with a read-only root"
+layer = "os"
+strategy = "substitute"
+also = [["execution", "eliminate"]]
+summary = "Build containers on minimal or distroless base images without a shell or package manager. Run them with a read-only root filesystem and a small writable volume only where the application needs one."
+removes = "The shell, package manager and tools an attacker would use after breaking into the application, and the ability to change the container's files at runtime."
+remains = "The language runtime itself, such as Python or Java, which can still run code. Writable volumes and temporary directories."
+routes_around = [
+  "The application's own runtime, which an attacker can drive directly",
+  "Writable volumes where an attacker can place files",
+  "Debug images and ephemeral debug containers that bring a shell back",
+  "Images built from a full base image for one team's convenience",
+]
+verify = [
+  "Count production images that contain a shell or package manager, before and after.",
+  "In a test pod, try to write to the root filesystem and to start sh.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Debugging inside containers gets harder. Teams need other ways to inspect, such as ephemeral debug containers with access control."
+owner = "Platform team"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["persistence", "lateral movement"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "rootless-containers"
+title = "Use rootless containers instead of the docker group"
+layer = "os"
+strategy = "substitute"
+summary = "Give developers and build users a rootless container engine, such as Podman or Docker in rootless mode, instead of membership in the docker group, which is equivalent to root on the host."
+removes = "Root on the host for anyone who can start containers, and for any code that runs as that user. With the docker group, one command that mounts the host's filesystem into a container is enough."
+remains = "Code in a container can still reach the user's own files and processes. Rootless engines rely on user namespaces, which then stay open on those hosts."
+routes_around = [
+  "Users who keep docker group membership or a sudo rule for docker",
+  "Containers and build jobs that mount the Docker socket",
+  "Kernel flaws reachable through user namespaces",
+]
+verify = [
+  "List the members of the docker group and sudo rules for container commands per host class, before and after.",
+  "As a developer test user, try to start a container that mounts the host's root filesystem.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Some images and tools expect root, privileged ports or specific storage drivers. Networking in rootless mode behaves differently."
+owner = "Platform team"
+leverage = []
+starting_points = ["compromised-developer-account", "build-runner"]
+scenarios = ["privilege escalation"]
+link = "layers/os/README.md"
+
+# ---------------------------------------------------------------------------
+# Limit Time
+# ---------------------------------------------------------------------------
+
+[[measure]]
+id = "expire-local-admin-rights"
+title = "Grant local admin rights for a task, not for good"
+layer = "os"
+strategy = "limit-time"
+details_idea = true
+summary = "Replace permanent local administrator and root rights with elevation that someone requests for a task and that ends automatically, for example through an endpoint privilege management tool or time-limited group membership."
+removes = "Standing administrator rights on the host for most of the time. Code that runs in a user's session outside an approved window finds no admin rights to use."
+remains = "Admin rights during each approved window, and whatever an attacker sets up while it is open."
+routes_around = [
+  "Scheduled tasks, services or accounts created while the rights were active",
+  "Approvals granted without review",
+  "Permanent exceptions for a few users that grow over time",
+  "Local privilege escalation that doesn't need the rights",
+]
+verify = [
+  "Count accounts with permanent local admin or root rights per system class, before and after.",
+  "With a test account, check that the rights are gone after the window ends.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Users wait for approval. If approval is slow, people ask for permanent exceptions."
+owner = "Client team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "privilege escalation"]
+link = "layers/os/README.md"
+
+[[measure]]
+id = "end-disconnected-sessions"
+title = "End disconnected remote sessions on servers"
+layer = "os"
+strategy = "limit-time"
+summary = "Set a time limit for disconnected Remote Desktop sessions on servers, so that sessions an administrator leaves by closing the window are logged off after a short time."
+removes = "Admin sessions that stay open for days after use, with their credentials in memory and a session that anyone with SYSTEM rights on the server can take over."
+remains = "Active sessions and their credentials, and the time limit itself."
+routes_around = [
+  "Servers the policy doesn't reach, such as systems outside the domain",
+  "Long time limits set to avoid complaints",
+  "Credentials the server keeps elsewhere, such as for services and scheduled tasks",
+]
+verify = [
+  "Count disconnected sessions across servers, before and after.",
+  "Disconnect a test admin session and check that it is logged off after the limit.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Unsaved work in a disconnected session is lost. Long-running interactive jobs have to run as tasks instead."
+owner = "Server team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/os/README.md"

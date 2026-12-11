@@ -1,0 +1,452 @@
+# Measures for the trust layer. Format: see README.md in this folder.
+
+# --- Eliminate ---------------------------------------------------------------
+
+[[measure]]
+id = "remove-unused-integrations"
+title = "Remove unused OAuth apps and SaaS integrations"
+layer = "trust"
+strategy = "eliminate"
+details_idea = true
+summary = "List the third-party apps and integrations that hold access to your tenants: enterprise apps and user consents in Microsoft 365 or Google Workspace, GitHub and GitLab apps, chat apps, connected apps in the CRM, and webhooks. Remove those without an owner or recent use, and revoke their tokens and grants."
+removes = "Tokens held by outside parties that reach mail, files, code or customer data. A breach at a vendor you no longer use can't reach you through them."
+remains = "The integrations you keep, and the security of their vendors. Users can grant access to new apps again unless consent is restricted."
+routes_around = [
+  "Users who consent to new apps after the clean-up",
+  "Integrations that use a service account's password or a personal access token instead of OAuth",
+  "Apps installed by teams in tools the security team doesn't administer",
+  "Webhooks and scheduled exports that keep sending data to the vendor",
+]
+verify = [
+  "Per platform, count the third-party apps with access, with their permissions and last use, before and after.",
+  "Test a revoked integration token against the platform's API. It should be rejected.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "A workflow someone relied on without telling anyone stops. Keep a quick way to restore an app."
+owner = "Security team"
+leverage = ["removes-class"]
+starting_points = ["supplier-account"]
+scenarios = ["data theft", "persistence", "supply chain"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "remove-unused-supplier-access"
+title = "Remove supplier access that nobody uses"
+layer = "trust"
+strategy = "eliminate"
+summary = "List every way suppliers reach your systems: VPN accounts, directory accounts, remote support tools they installed, port forwards, and accounts in your cloud and SaaS tenants. Remove the ones that no current contract needs."
+removes = "Ways in that depend on the security of a supplier you no longer work with, or that lead to systems the supplier no longer maintains."
+remains = "Access for current contracts. It depends on each supplier's own security, which you can check only in part."
+routes_around = [
+  "Remote support tools a supplier installed on an appliance or a building management system, outside software inventory",
+  "Devices a supplier connected for remote maintenance, such as a modem or a mobile router",
+  "Supplier accounts that look like service accounts or carry a person's name",
+  "Credentials for your systems kept in the supplier's own tools and documentation",
+]
+verify = [
+  "Compare the list of supplier access paths with current contracts, before and after.",
+  "Try the removed accounts and VPN profiles. They should be rejected.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "A supplier with a maintenance duty nobody recorded loses access when it's needed. Agree on how they request it again."
+owner = "Vendor management"
+leverage = []
+starting_points = ["supplier-account"]
+scenarios = ["initial access", "ransomware", "supply chain"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "remove-unused-ci-secrets"
+title = "Delete CI secrets that no pipeline uses"
+layer = "trust"
+strategy = "eliminate"
+summary = "List the secrets and variables stored in CI systems at organization, group, project and environment level. Delete the ones no current pipeline uses, and revoke them at the service they belong to."
+removes = "Credentials that any job in scope, or anyone who can change a pipeline there, can read and send elsewhere. Revoked at the source, they are also useless in old build logs and copies."
+remains = "The secrets that pipelines still use, and everyone who can edit those pipelines."
+routes_around = [
+  "Secrets deleted from the CI system but never revoked at the service",
+  "Credentials stored on self-hosted runner hosts or baked into build images instead of the CI system",
+  "Old CI servers that teams still run on their own",
+]
+verify = [
+  "Per scope, compare the stored CI secrets with the secrets that pipelines reference, before and after.",
+  "Test a sample of deleted secrets against their services. They should be rejected.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "A pipeline that runs rarely, such as a yearly certificate renewal, fails when its secret is gone. Check run history over a long enough period first."
+owner = "Platform team"
+leverage = ["quick-effect"]
+starting_points = ["build-runner", "compromised-developer-account"]
+scenarios = ["supply chain", "lateral movement", "data theft"]
+link = "layers/trust/README.md"
+
+# --- Restrict ----------------------------------------------------------------
+
+[[measure]]
+id = "narrow-token-scopes"
+title = "Narrow the scopes of integration and CI tokens"
+layer = "trust"
+strategy = "restrict"
+details_idea = true
+summary = "Give each integration and CI job a token that covers only the resources and actions it needs. For example, set the default GitHub Actions token to read-only and grant write permissions per job, use fine-grained or project access tokens instead of tokens for a whole account, and limit Microsoft Graph apps to selected sites or mailboxes."
+removes = "Reach beyond the integration's purpose. A stolen token for one repository, site or mailbox no longer opens the whole organization."
+remains = "Everything inside the scope. A token that may read all customer records still lets a thief export all customer records."
+routes_around = [
+  "Old broad tokens that stay valid next to the new narrow ones",
+  "Platforms that offer only all-or-nothing scopes",
+  "Integrations that request broad scopes and break without them",
+  "Tokens that can create other tokens or change their own permissions",
+]
+verify = [
+  "List integration and CI tokens with organization-wide or tenant-wide scope, before and after.",
+  "Use a narrowed token on a resource outside its scope. It should fail.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Integrations fail where they needed more than expected. Expect a round of fixes after each change."
+owner = "Platform team"
+leverage = []
+starting_points = ["supplier-account", "build-runner", "compromised-developer-account"]
+scenarios = ["data theft", "supply chain", "lateral movement"]
+link = "layers/trust/README.md"
+case = { text = "In August 2025, an actor used compromised OAuth tokens of the Salesloft Drift integration to export large volumes of data from many companies' Salesforce instances, then searched the data for credentials. Google's threat intelligence group recommended, among other steps, restricting the scopes of connected apps.", source = "Google Threat Intelligence Group, August 2025", url = "https://cloud.google.com/blog/topics/threat-intelligence/data-theft-salesforce-instances-via-salesloft-drift", confirm = false }
+
+[[measure]]
+id = "restrict-user-consent"
+title = "Stop users from granting apps access to company data"
+layer = "trust"
+strategy = "restrict"
+also = [["identity", "restrict"]]
+summary = "Change the tenant setting so that users can't consent to third-party apps on their own, or only to apps from verified publishers that ask for low-risk permissions. Send other requests through an admin consent workflow. Google Workspace and other platforms have similar controls."
+removes = "Consent phishing, in which a user is tricked into granting an attacker's app access to their mail and files. Also an easy way to keep access with a stolen user session."
+remains = "Apps that administrators approve, and consents granted before the change. Review and revoke those separately."
+routes_around = [
+  "Consents granted before the change",
+  "Administrators who approve requests without checking the app",
+  "Platforms outside the identity provider with their own app installs, such as code hosting or chat",
+  "Device code phishing, which obtains tokens for a legitimate app instead",
+]
+verify = [
+  "Check the tenant's user consent setting.",
+  "With a test user, try to consent to an unverified app that asks for mail access. It should require admin approval.",
+  "Count consents granted by users, before and after.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Users wait for approval of new tools. Keep the review queue short, or people turn to tools outside the tenant."
+owner = "Identity team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "persistence", "data theft"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "selective-authentication-trusts"
+title = "Use selective authentication on directory trusts"
+layer = "trust"
+strategy = "restrict"
+also = [["identity", "restrict"]]
+summary = "Where an Active Directory forest trusts another forest, for example of a partner or an acquired company, switch the trust to selective authentication. Users from the other forest can then authenticate only to computers where they are explicitly allowed."
+removes = "The ability of every account in the trusted forest to authenticate to every computer in yours and use whatever is open to all authenticated users there. A compromised account over there reaches only the systems it was granted."
+remains = "The computers where the other forest's accounts are allowed, and the trust itself. SID filtering must stay on, or an administrator in the other forest can claim membership in privileged groups in yours."
+routes_around = [
+  "The Allowed to authenticate permission granted broadly, for example on whole OUs",
+  "Other trusts that still use domain-wide or forest-wide authentication",
+  "Synchronized or duplicate accounts for the same people in both forests",
+]
+verify = [
+  "List all trusts with their authentication type, before and after.",
+  "With a test account from the trusted forest, try to access a file share and a server it wasn't granted.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Every system the other forest needs must be granted explicitly. Expect access requests after the switch."
+owner = "Identity team"
+leverage = []
+starting_points = ["supplier-account", "compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
+link = "layers/trust/README.md"
+
+# --- Isolate -----------------------------------------------------------------
+
+[[measure]]
+id = "ephemeral-build-runners"
+title = "Run each build on a fresh, separated runner"
+layer = "trust"
+strategy = "isolate"
+details_idea = true
+summary = "Use runners that start clean for every job and are destroyed after it, such as hosted runners or self-hosted runners in ephemeral mode. Separate runner groups by project and trust level, and don't let public repositories use self-hosted runners."
+removes = "Persistence on a runner from one job to the next, and access from one project's build to another project's secrets, caches and artifacts."
+remains = "The secrets and permissions of the job itself, and whatever the runner's network can reach."
+routes_around = [
+  "Shared caches, which one build can poison for the next",
+  "Cloud credentials that the runner's virtual machine gets from the instance metadata service",
+  "Runner hosts that give jobs access to the container runtime's socket",
+  "Self-hosted runners with network access to internal systems and management interfaces",
+]
+verify = [
+  "Run a job that leaves a file and a process behind, and check that the next job doesn't see them.",
+  "From a job in one project, try to read another project's secrets, cache or artifacts, and the instance metadata service.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Builds start slower without warm caches. Some build tools need a shared cache, which has to be designed with care."
+owner = "Platform team"
+leverage = []
+starting_points = ["build-runner", "compromised-developer-account"]
+scenarios = ["supply chain", "persistence", "lateral movement"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "no-secrets-for-outside-contributions"
+title = "Build outside contributions without secrets"
+layer = "trust"
+strategy = "isolate"
+summary = "Run jobs triggered by pull requests from forks and by outside contributors without secrets and with a read-only token, and require a maintainer's approval before they run. Review workflows that run in the base repository's context on such events, such as pull_request_target in GitHub Actions, and don't let them check out or run the contributed code."
+removes = "The path from an anonymous person who opens a pull request to the pipeline's secrets, publishing tokens and write access to the repository."
+remains = "Builds after review and merge, which run with secrets. The reviewers become the control."
+routes_around = [
+  "Workflows triggered by comments, issues or the completion of another workflow that run with secrets",
+  "Branch names, titles and comments inserted into scripts without quoting, which inject commands",
+  "Caches written by untrusted jobs and read by trusted ones",
+  "Self-hosted runners that keep state between untrusted and trusted jobs",
+]
+verify = [
+  "List workflows that run on events from forks or outsiders and can read secrets, before and after. Static checkers for workflow files help.",
+  "Open a test pull request from a fork that tries to print a secret.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Tests that need secrets, for example integration tests against a cloud account, run only after a maintainer's review."
+owner = "Platform team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["supply chain", "initial access"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "separate-release-jobs"
+title = "Keep publishing credentials out of build and test jobs"
+layer = "trust"
+strategy = "isolate"
+summary = "Run the step that signs and publishes releases or deploys to production as a separate job. It runs only from protected branches or tags, in a protected environment with its own credentials and, where it fits, a required reviewer. Build and test jobs don't get those credentials."
+removes = "Publishing and deployment credentials in every job that runs dependency code, test code and build tools. A malicious package that runs during the build finds no publishing token."
+remains = "The release job and its inputs. If it publishes what an earlier job built, a compromised build can still hand over a tampered artifact."
+routes_around = [
+  "Repository or organization secrets that every job can read anyway",
+  "Contributors who can push to protected branches or create release tags",
+  "Artifacts and caches passed from the build job to the release job",
+  "Publishing tokens kept on developer machines",
+]
+verify = [
+  "List the jobs that can read publishing and deployment credentials, before and after.",
+  "From a build job on a feature branch, try to read the release credentials.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Releases take an extra step and, with a required reviewer, wait for a person."
+owner = "Platform team"
+leverage = []
+starting_points = ["build-runner", "compromised-developer-account"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+
+# --- Choke Points ------------------------------------------------------------
+
+[[measure]]
+id = "internal-package-proxy"
+title = "Fetch dependencies only through an internal package proxy"
+layer = "trust"
+strategy = "choke-points"
+details_idea = true
+summary = "Let builds fetch npm, PyPI, Maven and container packages only from an internal registry or proxy that enforces allowed sources, keeps a record and can hold back or block versions. Resolve internal package names only from the internal registry, and block direct access from build runners to public registries."
+removes = "Builds that fetch whatever the internet offers at build time. Also dependency confusion, in which a public package with the name of an internal one gets installed."
+remains = "Every package the proxy allows, including a malicious version of an allowed package. The proxy becomes a high-value system."
+routes_around = [
+  "Build scripts and Dockerfiles that download tools directly or from Git repositories",
+  "CI actions and plugins fetched straight from their source, which the package proxy doesn't cover",
+  "Developer machines that use the public registries directly",
+  "Base images pulled from public container registries",
+]
+verify = [
+  "From a build runner, try to reach the public registries directly. It should fail.",
+  "From proxy and firewall logs, count packages and images that builds fetched from outside the proxy.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Builds fail on new sources until someone adds them. The proxy needs the availability of any other build dependency."
+owner = "Platform team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "build-runner"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "pin-dependencies-and-actions"
+title = "Pin dependencies and CI actions, and update them through review"
+layer = "trust"
+strategy = "choke-points"
+summary = "Commit lockfiles with integrity hashes and install from them in builds. Reference CI actions and reusable workflows by full commit hash, not by tag. Let an update bot propose new versions as reviewed changes and, where it supports this, wait a few days after a release."
+removes = "New code that enters a build unseen because a version range resolved differently or a tag was moved. Every new version passes through one reviewed change."
+remains = "The pinned versions, including flaws and malicious code they already contain. A review is only as good as the reviewer's attention."
+routes_around = [
+  "Builds that install without the lockfile, or with a command that updates it",
+  "Pinned actions that fetch other actions or tools by tag at run time",
+  "Container base images referenced by tag instead of digest",
+  "Install scripts that download more code when a package is installed",
+]
+verify = [
+  "Count dependencies and actions referenced by version range or tag in build files, before and after.",
+  "Check that builds fail when the lockfile and the manifest disagree.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "More update pull requests. Security fixes arrive only when someone merges them."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+case = { text = "In March 2025, attackers retroactively changed several version tags of the GitHub Action tj-actions/changed-files to point to a malicious commit. The code read secrets from the runner's memory and printed them to the build logs.", source = "GitHub Security Advisory GHSA-mrrh-fwg8-r2c3 (CVE-2025-30066)", url = "https://github.com/advisories/GHSA-mrrh-fwg8-r2c3", confirm = false }
+
+[[measure]]
+id = "one-update-channel"
+title = "Deliver software updates through one managed channel"
+layer = "trust"
+strategy = "choke-points"
+summary = "Switch off the built-in updaters of applications that you distribute centrally, and deliver their updates through your software distribution in rings. Keep a list of the applications that still update themselves."
+removes = "Many separate update channels, each of which can run a vendor's code, or code from whoever controls its update server, on your machines at any time. Updates arrive through one channel that you can pause."
+remains = "A malicious update that the vendor signed still passes, only later and first on the early rings."
+routes_around = [
+  "Applications and browser extensions that update themselves anyway, or that users install outside the distribution",
+  "Security tools, drivers and agents that receive content updates directly from their vendor",
+  "Developer tools and package managers that update on their own",
+]
+verify = [
+  "Count applications with an active built-in updater in software inventory, before and after.",
+  "Watch for outbound connections from clients to vendor update servers that aren't on the list.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Updates arrive later. Security fixes need a fast lane through the rings."
+owner = "Client team"
+leverage = []
+starting_points = ["supplier-account"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+
+# --- Substitute --------------------------------------------------------------
+
+[[measure]]
+id = "replace-small-dependencies"
+title = "Replace small dependencies with your own code"
+layer = "trust"
+strategy = "substitute"
+details_idea = true
+summary = "Look for dependencies that do little but pull in many others. Replace them with the standard library or a few lines of your own code."
+removes = "Maintainers and publishers who can push code into your build and your product, and their install scripts that run on build runners and developer machines."
+remains = "Your own code, which you now maintain, and the dependencies you keep."
+routes_around = [
+  "The same package pulled in again by another dependency",
+  "Development and build tools, which have their own large dependency trees",
+  "Copied code that never gets the upstream fix for a flaw",
+]
+verify = [
+  "Count direct and transitive dependencies and distinct publishers per application, before and after.",
+  "Check the lockfile after the change to confirm the package is gone.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Your own code can have its own bugs. Replace only what you understand and can test."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "replace-third-party-ci-actions"
+title = "Replace third-party CI actions with your own steps"
+layer = "trust"
+strategy = "substitute"
+summary = "Many workflows use community actions or plugins for small tasks, such as listing changed files or installing a tool. Replace them with a few lines of script, or with actions that the CI platform or your own team maintains. Then allow only listed actions in the CI platform's settings."
+removes = "Code from outside publishers that runs inside your pipelines with the job's token and secrets, and that the publisher, or whoever takes over the publisher's account, can change."
+remains = "The actions you keep, the platform's own actions, and the tools your scripts download."
+routes_around = [
+  "Actions that other actions or reusable workflows call",
+  "Scripts that download and run tools from the internet instead",
+  "Repositories or CI systems outside the organization's settings",
+]
+verify = [
+  "Count the distinct third-party actions and their publishers across all workflows, before and after.",
+  "Check the organization's setting that limits which actions may run, and try a workflow with an action that isn't listed.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Your own steps need maintenance. Some actions do more than they seem, so test the replacement."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+
+# --- Limit Time --------------------------------------------------------------
+
+[[measure]]
+id = "ci-workload-identity-federation"
+title = "Replace stored cloud keys in CI with workload identity federation"
+layer = "trust"
+strategy = "limit-time"
+also = [["identity", "limit-time"]]
+details_idea = true
+summary = "Let CI jobs obtain short-lived cloud credentials by presenting the CI platform's OIDC token to AWS, Azure or Google Cloud, instead of storing access keys or service principal secrets in CI settings. Bind each cloud role to specific repositories, branches or environments. Then delete the stored keys."
+removes = "Long-lived cloud keys in CI settings, build logs, repository history and runner disks. An agent that reads every log and old commit finds no key that still works."
+remains = "Every job allowed to assume the role gets credentials while it runs, valid for a short time. A compromised job or workflow can still use them."
+routes_around = [
+  "Trust policies that don't check repository and branch, which let other repositories, including ones outside your organization, assume the role",
+  "Old access keys no longer used in CI but never deactivated in the cloud account",
+  "Workflows that anyone with write access can change to run with the role",
+  "Deployment tools outside CI that still use long-lived keys",
+]
+verify = [
+  "Count long-lived cloud keys stored in CI systems and active in the cloud accounts, before and after.",
+  "From a repository or branch that isn't allowed, try to assume the role.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Each pipeline needs a change, and the trust policies need care. Pipelines on platforms without OIDC support keep their keys for now."
+owner = "Platform team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = []
+scenarios = ["supply chain", "data theft", "initial access"]
+link = "layers/trust/README.md"
+
+[[measure]]
+id = "trusted-publishing"
+title = "Publish packages with trusted publishing instead of stored tokens"
+layer = "trust"
+strategy = "limit-time"
+summary = "Where you publish packages, use the registry's trusted publishing, for example on PyPI or npm. The registry then accepts a short-lived token from a named CI workflow. Delete the long-lived publishing tokens afterwards."
+removes = "Long-lived tokens that let whoever finds them publish a new version of your package to everyone who depends on it."
+remains = "The publishing workflow. Whoever can change it, or trigger it on the allowed branch, can still publish."
+routes_around = [
+  "Old tokens that were never revoked after the switch",
+  "Maintainer accounts that can still publish from their own machines",
+  "Compromised build steps that run before publishing and change the package",
+]
+verify = [
+  "Count active publishing tokens per registry and project, before and after.",
+  "Check that recent releases came from the trusted workflow, for example in the registry's provenance or attestation data.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Publishing works only from the configured workflow. Manual releases need a new process."
+owner = "Platform team"
+leverage = ["quick-effect"]
+starting_points = ["build-runner", "compromised-developer-account"]
+scenarios = ["supply chain"]
+link = "layers/trust/README.md"
+case = { text = "In December 2024, malicious versions of the ultralytics package were published to PyPI after the project's GitHub Actions workflows were compromised. A second round of releases used a PyPI API token that was still available to the workflow, possibly left over from before the project adopted trusted publishing.", source = "PyPI blog, December 2024", url = "https://blog.pypi.org/posts/2024-12-11-ultralytics-attack-analysis/", confirm = false }

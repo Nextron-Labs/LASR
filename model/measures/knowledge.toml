@@ -1,0 +1,449 @@
+# Measures for the knowledge layer. Format: see README.md in this folder.
+
+# --- Eliminate --------------------------------------------------------------
+
+[[measure]]
+id = "retire-obsolete-knowledge"
+title = "Delete retired wiki spaces, old exports and orphaned runbooks"
+layer = "knowledge"
+strategy = "eliminate"
+details_idea = true
+summary = "Delete wiki spaces, runbooks and file share folders for systems and projects that no longer exist, along with old exports and offline copies of the wiki. Keep what must be kept in an archive with few readers."
+removes = "Material that no longer helps anyone in the organization but still describes networks, account names, old passwords and how systems connect. An agent working with any account loses that source."
+remains = "Current documentation, and copies of the deleted content in backups, search indexes and email attachments until they age out."
+routes_around = [
+  "Backups and snapshots of the wiki and the file shares",
+  "Search indexes and assistant caches that still hold the deleted text",
+  "Personal copies: PDF exports on laptops, attachments in email and tickets",
+  "Spaces marked as archived, which many wikis still let users read and search",
+]
+verify = [
+  "Count spaces, pages and share folders not edited for a set period, such as two years, before and after.",
+  "Search for the names of retired systems and count the hits.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Someone may still need an old document for an audit or a rebuild. Agree first on what goes into the restricted archive."
+owner = "Collaboration platform team"
+leverage = ["removes-class"]
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["lateral movement", "privilege escalation"]
+link = "layers/knowledge/README.md#eliminate"
+
+[[measure]]
+id = "revoke-secrets-in-knowledge"
+title = "Find and revoke secrets in wikis, tickets, chats and repository history"
+layer = "knowledge"
+strategy = "eliminate"
+also = [["trust", "eliminate"]]
+summary = "Scan wikis, tickets, chat history, file shares and the full history of repositories for passwords, keys and tokens. Revoke or rotate every valid finding, then remove the text."
+removes = "Working credentials that any account with read access can pick up, and that an agent reading everything will find. A revoked secret is useless to everyone, wherever copies of the text survive."
+remains = "Secrets that scanners don't recognize, such as passwords written in prose or shown in screenshots, and secrets posted after the scan unless new commits and messages are scanned as well. The vaults that hold the replacements become more important."
+routes_around = [
+  "Passwords in prose, screenshots and attached files that pattern matching misses",
+  "New secrets posted after the scan",
+  "Old keys that stay valid because a new key was created without disabling the old one",
+  "Copies in backups, exports, email and forks, which matter wherever a secret wasn't revoked",
+]
+verify = [
+  "Run a secret scanner over wikis, tickets, chat exports, file shares and repository history, and count the findings that still authenticate, before and after.",
+  "Test a sample of revoked secrets and confirm they are rejected.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Rotating a shared credential can break scripts and integrations that nobody knew used it. Plan each rotation with the owner."
+owner = "Security team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = []
+scenarios = ["initial access", "lateral movement", "privilege escalation"]
+link = "layers/knowledge/README.md#eliminate"
+
+[[measure]]
+id = "clean-sysvol-credentials"
+title = "Remove credentials from SYSVOL and logon scripts"
+layer = "knowledge"
+strategy = "eliminate"
+summary = "Delete Group Policy Preferences items that store passwords, and remove passwords from logon scripts and other files in SYSVOL and NETLOGON. Change every password that was stored there."
+removes = "Credentials that every domain account can read. SYSVOL is readable by all authenticated users by design, and the key that encrypts Group Policy Preferences passwords is published in Microsoft's own documentation, so those passwords are effectively plain text."
+remains = "Everything else in SYSVOL, which every domain account still reads: policies, scripts, server names and group names. Scripts that need credentials need another way to get them."
+routes_around = [
+  "Local accounts on clients that still have the password an old preference set, because deleting the preference doesn't change it",
+  "Passwords removed from the file but not changed",
+  "Copies of old policies and scripts on file shares, in backups and in administrators' home folders",
+]
+verify = [
+  "Search SYSVOL for cpassword attributes and for password patterns in scripts, before and after.",
+  "Check that the old passwords no longer work for the accounts they belonged to, including local accounts on clients.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Preferences and scripts that set local passwords or map drives with stored credentials stop working. Local administrator passwords need a replacement, such as LAPS."
+owner = "Identity team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement", "ransomware"]
+link = "layers/knowledge/README.md#eliminate"
+
+# --- Restrict ---------------------------------------------------------------
+
+[[measure]]
+id = "need-to-know-wiki-access"
+title = "Replace company-wide read access with role-based access"
+layer = "knowledge"
+strategy = "restrict"
+details_idea = true
+summary = "Grant read access to wiki spaces, team sites and ticket projects by role instead of to everyone by default. Review company-wide groups, such as \"all employees\" or \"Everyone except external users\" in SharePoint, and any guest or anonymous access."
+removes = "The ability of any single employee account to read the whole organization's documentation. A compromised account sees what its role needs, not the infrastructure runbooks, incident records and customer projects of other teams."
+remains = "Everything the role legitimately reads, and a shared space for procedures everyone needs. Accounts with broad roles, such as wiki administrators, become more valuable."
+routes_around = [
+  "Search indexes, exports and assistants that read with broader permissions than the user",
+  "Default settings that make new spaces and sites readable by everyone again",
+  "Content copied into tickets, chats and email",
+  "Nested groups that quietly contain everyone",
+]
+verify = [
+  "With a test account for a defined role, list the spaces, sites and projects it can read outside its need, before and after.",
+  "Count the spaces readable by company-wide groups, guests or anonymous users.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "People lose access they used now and then and will ask for it back. Their requests show where a shared space or a guide is missing."
+owner = "Collaboration platform team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["data theft", "lateral movement"]
+link = "layers/knowledge/README.md#restrict"
+
+[[measure]]
+id = "close-open-file-shares"
+title = "Remove broad read access from file shares"
+layer = "knowledge"
+strategy = "restrict"
+summary = "Find shares and folders readable by Everyone, Authenticated Users or Domain Users and limit them to the teams that need them. Start with IT, department and software shares, where scripts, installation answer files and network plans collect."
+removes = "The share sweep that penetration testers and ransomware operators run early: any domain account reading scripts with passwords, unattended installation files, network plans and exports across the whole estate."
+remains = "Shares that every user needs, such as SYSVOL and software deployment shares, and everything in a role's own shares. Copies that users synced to laptops or cloud drives stay where they are."
+routes_around = [
+  "New shares created with default permissions",
+  "Hidden shares, whose names end in $, that aren't listed but are still readable",
+  "The same folder published under a second share name with broader permissions",
+  "Service accounts and backup software that can read everything",
+]
+verify = [
+  "With an ordinary domain account, list all reachable shares and count the readable files that contain credential patterns, before and after.",
+  "Count shares and top-level folders that grant read access to Everyone, Authenticated Users or Domain Users.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Users and scheduled jobs that relied on open access get access denied. Check scheduled jobs before changing permissions and expect requests for a few weeks."
+owner = "Server team"
+leverage = []
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "lateral movement", "privilege escalation", "data theft"]
+link = "layers/knowledge/README.md#restrict"
+
+[[measure]]
+id = "limit-assistant-index-scope"
+title = "Limit what enterprise search and AI assistants index"
+layer = "knowledge"
+strategy = "restrict"
+summary = "Decide which sources enterprise search and AI assistants may index, and connect only those. Keep infrastructure runbooks, incident records, HR content and file shares with unknown content out of the index until their permissions are cleaned up."
+removes = "One question as the fastest way to find sensitive content. An agent with a compromised account can no longer ask the assistant for passwords, network plans or incident reports across every connected source at once."
+remains = "Direct access to the sources. Settings that only hide content from search, such as Restricted Content Discovery in SharePoint, leave permissions unchanged, so anyone with access can still browse to the content and open it."
+routes_around = [
+  "Connectors and plugins that users or teams add on their own",
+  "The search function inside each source, which still covers everything the account can read",
+  "Content copied from excluded sources into indexed ones",
+]
+verify = [
+  "List the connected sources of each search and assistant service, before and after.",
+  "With a test account, ask the assistant for content from an excluded source. It should return nothing.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Answers get less complete. People who relied on the assistant for excluded content have to go to the source."
+owner = "Collaboration platform team"
+leverage = ["quick-effect"]
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["data theft", "lateral movement"]
+link = "layers/knowledge/README.md#restrict"
+
+# --- Isolate ----------------------------------------------------------------
+
+[[measure]]
+id = "separate-wiki-spaces"
+title = "Split the wiki into compartments by team and sensitivity"
+layer = "knowledge"
+strategy = "isolate"
+details_idea = true
+summary = "Split wikis and team sites into compartments by team and sensitivity, for example infrastructure runbooks, incident records and customer projects, each with its own readers. Keep one deliberate shared space for procedures everyone needs."
+removes = "The whole map behind one account. A compromised account opens its own compartment, not infrastructure runbooks, customer records and incident notes together."
+remains = "The compartment of each compromised account and the shared space. Search, exports and assistants that span compartments can join them again."
+routes_around = [
+  "Enterprise search and assistants that index every compartment with one service account",
+  "Links and copied content between compartments",
+  "Administrators and service accounts with access to every compartment",
+  "Backups and exports of the whole wiki",
+]
+verify = [
+  "With a test account for each role, count the compartments it can open outside its own, before and after.",
+  "Ask a connected assistant for content from another compartment. It should return nothing.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Work across teams needs explicit sharing. Too many compartments push people to keep private copies."
+owner = "Collaboration platform team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["data theft", "lateral movement"]
+link = "examples/knowledge-compartments.md"
+
+[[measure]]
+id = "security-records-out-of-band"
+title = "Keep incident and security records outside the everyday tenant"
+layer = "knowledge"
+strategy = "isolate"
+summary = "Keep penetration test reports, vulnerability lists, incident records and incident communication in a system that doesn't share accounts or sign-in with the everyday tenant, such as a separate workspace with its own identities."
+removes = "The attacker's best guide to known weaknesses and to the defenders' plans. A compromised everyday account, even an administrator of the main tenant, doesn't open the findings or the incident channel."
+remains = "The separate system and its accounts. Findings copied into tickets for remediation are readable wherever those tickets are."
+routes_around = [
+  "Remediation tickets that quote findings in full",
+  "Reports sent by email or posted in the main chat",
+  "Sign-in through the main identity provider, which joins the two again",
+  "Copies on the laptops of consultants and responders",
+]
+verify = [
+  "With an administrator account of the main tenant, try to open the security records. It should fail.",
+  "Search tickets, chats and file shares for report titles and finding IDs, and count the copies.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Responders need a second set of accounts that they keep working. Remediation teams see less detail."
+owner = "Security team"
+leverage = []
+starting_points = ["compromised-employee-account", "compromised-developer-account"]
+scenarios = ["ransomware", "extortion", "lateral movement"]
+link = "layers/knowledge/README.md#isolate"
+
+[[measure]]
+id = "external-collaboration-space"
+title = "Work with external parties in a separate space"
+layer = "knowledge"
+strategy = "isolate"
+summary = "Invite suppliers, customers and contractors into dedicated shared channels, sites or a separate workspace, not as guests of the internal wiki, chat or ticket system."
+removes = "The guest's view of internal spaces, channels and directories. A compromised supplier account sees the shared project space, not the internal workspace and its member list."
+remains = "Everything placed in the shared space. People who copy internal content there move it across the boundary."
+routes_around = [
+  "Guests already invited into the internal tenant, workspace or wiki",
+  "Guest settings that let guests browse the directory, open channels or all sites",
+  "Share links sent to external addresses",
+  "Internal documents posted into the shared space",
+]
+verify = [
+  "With a test guest account, list the channels, spaces, sites and people it can see, before and after.",
+  "Count guest accounts in the internal tenant and workspaces.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Internal users switch between spaces. Some features don't work across organizations."
+owner = "Collaboration platform team"
+leverage = []
+starting_points = ["supplier-account"]
+scenarios = ["supply chain", "initial access", "data theft"]
+link = "layers/knowledge/README.md#isolate"
+
+# --- Choke Points -----------------------------------------------------------
+
+[[measure]]
+id = "search-answers-with-user-permissions"
+title = "Let search and assistants answer only with the asking user's permissions"
+layer = "knowledge"
+strategy = "choke-points"
+details_idea = true
+summary = "Configure enterprise search and AI assistants so that every answer is checked against the asking user's permissions as the source system enforces them. Prefer connectors that query the source with the user's own token or that import the source's permissions, and remove bots that crawl with a broad service account."
+removes = "The assistant as a route around the permissions. An agent with a compromised account gets the same content from the assistant as from the source, not the contents of spaces it can't open."
+remains = "Everything the user can read at the source, now quickly summarized. Overshared sources stay overshared, and the assistant makes them easier to find."
+routes_around = [
+  "Connectors that import content but not permissions, or apply permission changes late",
+  "Homemade bots and scripts that index with an administrator token",
+  "Caches, chat histories and saved answers that keep content after permissions change",
+  "Sources whose own permissions are too broad",
+]
+verify = [
+  "With a test account, ask each assistant and search service for a marker document in a space the account can't open. It should return nothing.",
+  "Remove a test user's access at the source and measure how long the assistant still returns the content.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Some answers become less complete. Bots built on a broad service account need rebuilding or retiring."
+owner = "Collaboration platform team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["data theft", "lateral movement"]
+link = "layers/knowledge/README.md#choke-points"
+
+[[measure]]
+id = "publish-code-through-one-org"
+title = "Publish code only through one reviewed organization"
+layer = "knowledge"
+strategy = "choke-points"
+summary = "In the code hosting organizations that hold internal code, stop members from creating public repositories or changing visibility. Publish open source only from one dedicated organization, with review and secret scanning before anything goes public."
+removes = "Internal code, configuration and history published by one click. An anonymous internet user no longer finds internal hostnames, keys and architecture in repositories made public by mistake."
+remains = "What is published on purpose, with its full history, and code in personal accounts outside the organization's control."
+routes_around = [
+  "Personal accounts and snippets where employees push work code",
+  "Public packages and container images that contain internal code or configuration",
+  "Forks and clones of repositories that were public before",
+  "Other code hosting services that teams use on their own",
+]
+verify = [
+  "Count public repositories in each organization and check the members' visibility settings, before and after.",
+  "Search public code platforms for internal hostnames, domains and key prefixes.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Teams that publish open source move their projects into the dedicated organization and go through review."
+owner = "Platform team"
+leverage = ["quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "supply chain"]
+link = "layers/knowledge/README.md#choke-points"
+
+# --- Substitute -------------------------------------------------------------
+
+[[measure]]
+id = "role-specific-guides"
+title = "Give roles a short guide instead of the full documentation"
+layer = "knowledge"
+strategy = "substitute"
+details_idea = true
+summary = "Write a short guide with what a role needs, such as the helpdesk's password reset procedure or a supplier's integration steps, and share that instead of read access to the complete operations documentation."
+removes = "Read access to the full documentation for roles that need a few procedures. A compromised helpdesk or supplier account finds the guide, not the architecture, account names and runbooks behind it."
+remains = "The guide and what it reveals. Someone has to keep it current, or people ask for full access again."
+routes_around = [
+  "Full access granted earlier and never removed",
+  "Guides that link back into the complete documentation",
+  "Colleagues who forward pages from the full documentation on request",
+]
+verify = [
+  "For each role with a guide, count the spaces and pages of the full documentation it can still read, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Guides go stale faster than the source. People with unusual tasks need a way to ask for more."
+owner = "Collaboration platform team"
+leverage = []
+starting_points = ["compromised-employee-account", "supplier-account"]
+scenarios = ["lateral movement", "supply chain"]
+link = "layers/knowledge/README.md#substitute"
+
+[[measure]]
+id = "vault-instead-of-text"
+title = "Share secrets through a vault, not in text"
+layer = "knowledge"
+strategy = "substitute"
+summary = "In runbooks, tickets and chats, point to an entry in a password manager or secrets vault instead of writing the secret itself. Share one-off credentials through the vault's sharing feature or an expiring one-time link."
+removes = "New secrets in wikis, tickets and chats. An agent reading the documentation finds the name of a vault entry, which opens only for people with access to it."
+remains = "The vault and the accounts that can open it, which become a target that needs strong authentication and logging. Secrets already written down stay valid until they are revoked."
+routes_around = [
+  "Old secrets in existing pages, tickets and history",
+  "Screenshots and pasted error messages that contain secrets",
+  "Shared vault folders that everyone in a large team can open",
+  "People who copy the secret out of the vault into a note or chat",
+]
+verify = [
+  "Count new secrets found in wikis, tickets and chats per month, before and after.",
+  "Check who can open the vault entries that runbooks point to.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Everyone who uses a shared secret needs access to the vault. Runbooks take one more step."
+owner = "Security team"
+leverage = []
+starting_points = []
+scenarios = ["lateral movement", "privilege escalation"]
+link = "layers/knowledge/README.md#substitute"
+
+# --- Limit Time -------------------------------------------------------------
+
+[[measure]]
+id = "expire-guest-access"
+title = "Give guest accounts and external access an end date"
+layer = "knowledge"
+strategy = "limit-time"
+also = [["identity", "limit-time"]]
+details_idea = true
+summary = "Give every guest, contractor and project space an end date when access is granted, and remove the access automatically unless a named sponsor renews it. Review inactive guests regularly."
+removes = "Guest access that outlives the project. An old supplier account that someone compromises later no longer opens the wiki, the chat or the shared sites."
+remains = "Current guests during their project. Renewals that sponsors approve without looking keep access alive."
+routes_around = [
+  "Guests invited directly in a single application, outside the central process",
+  "Share links sent to external addresses, which need no guest account",
+  "Renewals approved by default",
+  "Guests converted to members or given internal accounts",
+]
+verify = [
+  "Count guest accounts without an end date, and guests inactive for a set period such as 90 days, before and after.",
+  "Check that an expired test guest can no longer sign in or open shared content.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Long-running partners lose access when nobody renews it. Name a sponsor for each guest."
+owner = "Identity team"
+leverage = []
+starting_points = ["supplier-account"]
+scenarios = ["supply chain", "initial access", "data theft"]
+link = "layers/knowledge/README.md#limit-time"
+
+[[measure]]
+id = "expire-share-links"
+title = "Let share links expire"
+layer = "knowledge"
+strategy = "limit-time"
+also = [["data", "limit-time"]]
+summary = "Set a maximum lifetime for links that anyone can open and for links shared with external people, or turn anonymous links off. Many document platforms offer this as an administrator setting."
+removes = "Old links that still open documents years later for whoever finds them, in forwarded email, old chats or pages where they were posted."
+remains = "Links within their lifetime, and files downloaded through them before they expired."
+routes_around = [
+  "Links created before the policy, if the platform doesn't apply new limits to them",
+  "Sharing tools outside the policy, such as file transfer services and personal cloud drives",
+  "Users who create a new link when the old one expires",
+]
+verify = [
+  "Count active anonymous and external links, and those older than the limit, before and after.",
+  "Open an expired test link from outside the organization. It should fail.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Partners who bookmarked a link lose it and ask for a new one."
+owner = "Collaboration platform team"
+leverage = ["one-for-many"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["data theft"]
+link = "layers/knowledge/README.md#limit-time"
+
+[[measure]]
+id = "chat-retention"
+title = "Delete old chat messages automatically"
+layer = "knowledge"
+strategy = "limit-time"
+summary = "Set a retention policy that deletes chat messages and channel history after a defined period, with exceptions only for legal holds and channels that must keep records."
+removes = "Years of conversation in which people pasted passwords, discussed architecture and shared customer details. A compromised account can search back only to the retention limit."
+remains = "Messages within the retention period, channels on legal hold, and files shared in chat, which many platforms store and retain separately."
+routes_around = [
+  "Files attached in chat, stored under a different retention setting",
+  "Exports, compliance archives and backups of the chat",
+  "Channels and workspaces outside the policy",
+  "Content copied into wikis and tickets",
+]
+verify = [
+  "With a test account, search for messages older than the limit. Outside legal holds there should be none.",
+  "Check when the retention job last deleted messages.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Teams lose old decisions they never wrote down elsewhere. Legal and compliance have to agree on the period and the exceptions."
+owner = "Collaboration platform team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["data theft", "lateral movement", "extortion"]
+link = "layers/knowledge/README.md#limit-time"

@@ -1,0 +1,38 @@
+# Shared definitions for the measure files in this folder.
+
+# Teams that usually do the work. The site groups a shortlist by these names.
+owners = [
+  "Application owners",
+  "Backup team",
+  "Client team",
+  "Collaboration platform team",
+  "Data owners",
+  "Identity team",
+  "Network team",
+  "Platform team",
+  "Security team",
+  "Server team",
+  "Vendor management",
+]
+
+# A measure is marked high leverage when it meets at least two criteria.
+
+[[criterion]]
+id = "removes-class"
+name = "Removes a class"
+text = "The data, function or path is gone for everyone, not guarded."
+
+[[criterion]]
+id = "one-for-many"
+name = "One change, many systems"
+text = "One change covers a whole fleet, such as all web applications or all servers."
+
+[[criterion]]
+id = "holds-under-pressure"
+name = "Holds against persistence"
+text = "It doesn't depend on the attacker missing something. An agent that reads everything and keeps trying still finds nothing to use."
+
+[[criterion]]
+id = "quick-effect"
+name = "Quick to take effect"
+text = "It takes effect in days or weeks, not at the end of a long project."

@@ -1,8 +1,10 @@
 # Running a LASR workshop
 
-[Overview](../README.md) · [Blank matrix](blank-matrix.md) · [Measure card](measure-card.md)
+[Overview](../README.md) · [Spreadsheet template](lasr-workshop-template.xlsx?raw=true) · [Blank matrix](blank-matrix.md) · [Measure card](measure-card.md)
 
 *Working draft.*
+
+**Spreadsheet template:** [lasr-workshop-template.xlsx](lasr-workshop-template.xlsx?raw=true) follows this guide. Agree on the frame in the Scope sheet, walk the layers on the Map sheet, record each decision with owner, target date and check in the Tasks sheet, and look up details in the Measures sheet. Fill in the light yellow cells.
 
 LASR is meant to be used by a mixed group: security architects, administrators, developers, incident responders and the people who decide what gets done. Together they walk through the layers for one system and one starting point, and look for changes that remove or limit attack paths. The map works with the [poster](../README.md#the-poster) and an empty [matrix](blank-matrix.md).
 

@@ -1,3 +1,10 @@
 .DS_Store
 __pycache__/
 *.pyc
+site/data.js
+site/lasr-workshop-template.xlsx
+dist/
+
+# Local only: drafts and confidential notes, and the local preview server config
+drafts/
+.claude/launch.json

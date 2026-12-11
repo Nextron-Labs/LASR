@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LASR – Layered Attack Surface Reduction</title>
+  <meta name="description" content="An interactive map of attack surface reduction measures across nine layers and six strategies, with high-leverage measures marked.">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // Apply the saved or preferred theme before the first paint.
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem("lasr-theme"); } catch (e) { /* storage blocked */ }
+      if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#map">Skip to the map</a>
+
+  <header class="top">
+    <div class="brand">
+      <div class="rainbow" aria-hidden="true"></div>
+      <div class="brand-row">
+        <span class="word">LASR</span>
+        <div>
+          <div class="title" id="title"></div>
+          <div class="subtitle" id="subtitle"></div>
+        </div>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Main">
+      <a href="#map">Map</a>
+      <a href="#picks">High leverage</a>
+      <a href="#next-steps">Next steps</a>
+      <a href="#template">Workshop template</a>
+      <a href="https://www.figma.com/deck/w2ZaH8APvreCnK2hjZc40K" target="_blank" rel="noopener" title="View the LASR slides in Figma (opens in a new tab)">Slides</a>
+      <a id="repo-link" href="#">GitHub</a>
+      <button type="button" class="ghost" id="theme" aria-label="Switch between dark and light"></button>
+      <button type="button" class="primary" id="open-shortlist">Shortlist <span id="count">0</span></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="intro">
+      <span class="pill">Prototype</span>
+      <p id="intro"></p>
+    </section>
+
+    <section class="controls" aria-label="Filters">
+      <label class="field">
+        <span>Starting point</span>
+        <select id="start"><option value="">Any starting point</option></select>
+      </label>
+      <label class="field">
+        <span>Scenario</span>
+        <select id="scenario"><option value="">Any scenario</option></select>
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="only-hl">
+        <span class="track" aria-hidden="true"></span>
+        <span>High leverage only</span>
+      </label>
+      <label class="field grow">
+        <span>Search</span>
+        <input type="search" id="search" placeholder="Measure, owner, keyword">
+      </label>
+      <div class="legend">
+        <span id="result-count" aria-live="polite"></span>
+        <span aria-hidden="true" class="key-pick"><i class="star-mini">★</i> High leverage</span>
+        <span aria-hidden="true"><i class="dot"></i> Measure</span>
+        <span aria-hidden="true"><i class="dash">–</i> Idea from the matrix</span>
+      </div>
+    </section>
+
+    <section id="map" class="map" aria-label="LASR map: nine layers by six strategies"></section>
+
+    <section id="picks" class="section">
+      <div class="section-head">
+        <div class="eyebrow">High leverage</div>
+        <h2>Where we would start</h2>
+        <p>These measures are the maintainers' picks. A measure is marked when it meets at least two of the criteria below. It is a recommendation, not a measurement: check it from your own starting point.</p>
+      </div>
+      <div class="criteria" id="criteria"></div>
+      <div class="cards" id="pick-cards"></div>
+    </section>
+
+    <section id="next-steps" class="section">
+      <div class="section-head">
+        <div class="eyebrow">From the map to next steps</div>
+        <h2>Four steps to a shortlist</h2>
+      </div>
+      <ol class="steps">
+        <li><b>Pick a starting point.</b> An anonymous internet user, a compromised employee account, a build runner. The map then shows the measures that matter for it.</li>
+        <li><b>Collect candidates.</b> Start with the high-leverage measures, then add ideas from the cells that fit your environment. Add each one to your shortlist.</li>
+        <li><b>Estimate in your environment.</b> For each candidate: which routes does it remove from that starting point, what does it cost, and how soon does it take effect?</li>
+        <li><b>Hand it to the owners.</b> The shortlist groups measures by the team that usually does the work. Export it and paste it into the Tasks sheet of the workshop template.</li>
+      </ol>
+      <div class="download" id="template">
+        <div class="download-text">
+          <div class="eyebrow">For the workshop</div>
+          <h3>Workshop template</h3>
+          <p>Don't start your workshop with a blank sheet. This Excel workbook has the LASR map in its colors with the measures in every cell, a sheet to agree on scope and starting access, and a task list with owner, target date, status and how you'll check the result. The map counts your tasks per cell, so gaps show at a glance.</p>
+        </div>
+        <a class="primary download-button" href="lasr-workshop-template.xlsx" download>Download the template (.xlsx)</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div>
+      <p id="note"></p>
+      <p id="name-note"></p>
+    </div>
+    <div class="right">
+      <p id="disclaimer"></p>
+      <p class="mono" id="repo-date"></p>
+    </div>
+  </footer>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+    <button type="button" class="close" id="close" aria-label="Close">×</button>
+    <div id="drawer-body"></div>
+  </aside>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
