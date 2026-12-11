@@ -42,16 +42,18 @@ removes = "Script files as a way to start code from a mail, a download or a USB 
 remains = "Other ways to run script code, such as PowerShell and HTML applications started by mshta."
 routes_around = [
   "PowerShell, mshta and other built-in programs that run script code",
+  "A per-user registry value that switches Windows Script Host back on, unless the machine-wide setting tells it to ignore user settings",
   "Clients where the setting was turned back on for an old logon script or installer",
   "Script engines that come with other software, such as Python or Node.js installed by users",
 ]
 verify = [
   "As a test user, run a harmless .js and .vbs file by double-click and with cscript.exe, before and after.",
+  "As the same test user, set the per-user Windows Script Host value to enabled and run the files again. They should still be refused.",
   "Count clients on which the policy isn't applied.",
 ]
 effort = "low"
 time_to_effect = "weeks"
-side_effects = "Logon scripts and admin tools written in VBScript or JScript stop working. Removing VBScript also breaks Office macros that use it, for example for regular expressions."
+side_effects = "Logon scripts and admin tools written in VBScript or JScript stop working. Removing VBScript also breaks VBA macros that call VBScript, for example for regular expressions, in Office builds older than version 2508."
 owner = "Client team"
 leverage = ["removes-class", "one-for-many"]
 starting_points = ["anonymous-internet-user"]
@@ -124,20 +126,24 @@ id = "block-internet-macros"
 title = "Block macros in files from the internet"
 layer = "execution"
 strategy = "restrict"
-summary = "Block macros in Office files that come from the internet, by policy, and keep exceptions few and documented."
+summary = "Office on Windows blocks macros in files from the internet by default since 2022. Make sure the default applies everywhere: enforce it by policy so users can't change it, find Office versions and channels without it, and close the gaps around it, such as trusted locations users can write to, trusted publishers and trusted network zones."
 removes = "Macros as a way in through downloaded and mailed documents."
 remains = "Macros in files from internal sources, and other active content in documents."
 routes_around = [
-  "Files that lose their internet mark, for example inside some archive and disk image formats",
+  "Files that lose their internet mark, for example inside some archive and disk image formats, when synced from cloud storage or when unblocked by the user",
   "Locations the policy trusts, where users copy files to",
+  "Macros signed by a publisher the clients trust",
   "Other active content, such as scripts in shortcut or HTML application files",
 ]
-verify = ["On a test machine, open a downloaded document with a harmless macro and confirm it is blocked."]
+verify = [
+  "On a test machine, open a downloaded document with a harmless macro and confirm it is blocked.",
+  "Count Office installations by version and channel, and the trusted locations and trusted publishers configured, before and after.",
+]
 effort = "low"
 time_to_effect = "days"
 side_effects = "Business processes that still depend on macros in files from outside."
 owner = "Client team"
-leverage = ["one-for-many", "quick-effect"]
+leverage = ["one-for-many"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["ransomware", "initial access"]
 link = "layers/execution/README.md"
@@ -153,6 +159,7 @@ remains = "Mail itself stays open as a delivery channel. Links to downloads, doc
 routes_around = [
   "Links to file-sharing services that host the same files",
   "HTML attachments that assemble a file in the browser, known as HTML smuggling",
+  "Internal mail from a compromised account, which doesn't pass the inbound gateway",
   "Chat, collaboration and file-sharing channels that the gateway doesn't see",
   "Mail that reaches mailboxes without passing the gateway, for example sent directly to the cloud mail service",
 ]
@@ -294,12 +301,12 @@ id = "signed-serverless-deploys"
 title = "Deploy serverless functions only signed, from the pipeline"
 layer = "execution"
 strategy = "choke-points"
-summary = "Where the platform supports it, such as AWS Lambda, require a valid code signature for function code and let only the pipeline sign. Take the right to change function code directly away from everyday developer roles."
+summary = "Where the platform supports it, such as AWS Lambda for .zip packages, require a valid code signature for function code with the policy set to enforce rather than warn, and let only the pipeline sign. Take the right to change function code directly away from everyday developer roles."
 removes = "Direct changes to production function code with a stolen developer key or console session."
 remains = "The pipeline and its signing rights, which become the target. Function configuration, such as environment variables and permissions, can still change without a signature."
 routes_around = [
   "Roles that can remove the signing requirement from a function",
-  "Function types or platforms the signature check doesn't cover",
+  "Functions packaged as container images, which Lambda code signing doesn't cover, and other platforms without a signature check",
   "Code that the function loads at runtime from outside the signed package, such as from a bucket",
   "Functions created in accounts or projects outside the managed ones",
 ]

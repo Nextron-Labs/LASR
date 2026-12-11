@@ -83,6 +83,34 @@ starting_points = ["compromised-employee-account", "compromised-developer-accoun
 scenarios = ["data theft", "lateral movement", "privilege escalation"]
 link = "layers/data/README.md#eliminate"
 
+[[measure]]
+id = "immutable-backup-copy"
+title = "Keep one backup copy that nobody can delete before it expires"
+layer = "data"
+strategy = "eliminate"
+also = [["data", "limit-time"]]
+summary = "Write at least one copy of every backup to storage with a retention lock that no account can lift, such as object storage with a compliance-mode lock or a hardened repository with immutability. Set the lock longer than the time an attacker typically stays unnoticed."
+removes = "The ability to delete or overwrite that copy before its lock expires, for every account, backup and cloud administrators included. An attacker who controls the domain, the backup console and the storage account still can't remove it."
+remains = "Copies outside the lock, the confidentiality of the backup data, and the restore process. Whoever can change the backup jobs can stop new copies from being written."
+routes_around = [
+  "Lock modes that a privileged role can bypass, such as governance modes",
+  "Lock periods shorter than the time an attacker stays unnoticed",
+  "Backup jobs stopped or emptied weeks before the attack, so the locked copies hold nothing current",
+  "Closing the whole cloud account, which some providers treat as the only way to remove locked data",
+]
+verify = [
+  "With the most privileged backup and storage test accounts, try to delete a locked copy and to shorten its lock. Both should fail.",
+  "Restore a test system from the locked copy.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Storage costs grow with the lock period. Data that must be erased early, for example after a deletion request, stays until the lock expires."
+owner = "Backup team"
+leverage = ["removes-class", "holds-under-pressure", "one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "extortion"]
+link = "layers/data/README.md#eliminate"
+
 # --- Restrict ---------------------------------------------------------------
 
 [[measure]]
@@ -118,13 +146,13 @@ id = "block-public-storage"
 title = "Block public access to cloud storage for whole accounts"
 layer = "data"
 strategy = "restrict"
-summary = "Turn on the settings that block anonymous access to object storage for whole accounts, such as S3 Block Public Access, the Azure setting that disallows anonymous blob access, and public access prevention in Google Cloud. Enforce them through organization policies so new accounts and projects inherit them."
+summary = "Turn on the settings that block anonymous access to object storage for whole accounts: S3 Block Public Access, the Azure setting that disallows anonymous blob access, and public access prevention in Google Cloud. Enforce them centrally, through an organization-level S3 policy in AWS, a deny policy in Azure and the storage.publicAccessPrevention constraint in Google Cloud, so that new accounts and projects inherit them and nobody can switch them off locally. AWS and Azure already block new buckets and storage accounts by default; the work is in older resources and in the enforcement."
 removes = "Anonymous reads of buckets and containers made public by mistake. An anonymous internet user who guesses or finds a bucket name gets nothing."
 remains = "Access for authenticated identities, and pre-signed URLs or shared access signatures, which keep working. Buckets that must be public, for example for website assets, need a documented exception, ideally in a separate account."
 routes_around = [
   "Pre-signed URLs and shared access signatures with long lifetimes",
   "Public exceptions that collect other data over time",
-  "Snapshots, machine images and database backups shared publicly or with other accounts, which have their own settings",
+  "Snapshots, machine images and database backups shared publicly or with other accounts. They have their own block settings, such as block public access for AMIs and EBS snapshots in AWS, which need turning on as well",
   "Storage at other providers or in accounts outside the organization",
 ]
 verify = [
@@ -203,16 +231,20 @@ id = "backups-out-of-domain"
 title = "Take backup systems out of the domain"
 layer = "data"
 strategy = "isolate"
+also = [["identity", "isolate"]]
 summary = "Run backup servers and backup storage outside the Windows domain, with their own accounts, so that domain administrator rights don't reach them."
 removes = "The path from a compromised domain to the backups. Whoever reaches domain admin can no longer delete or encrypt the backups with the same credentials."
-remains = "The backup system's own accounts and management interfaces. They need strong authentication and their own monitoring."
+remains = "The backup system's own accounts, management interfaces and network services. They need strong authentication, their own monitoring and a network that domain systems can't reach. At least one copy should be immutable or offline."
 routes_around = [
   "Backup copies on file shares or domain-joined storage",
   "Backup consoles that use domain sign-in",
   "Hypervisor or storage administrators who can delete snapshots",
+  "Flaws in the backup software's own services, reachable from the domain network, which need no credentials",
+  "Backup administrator passwords typed or saved on domain-joined workstations",
 ]
 verify = [
   "With a domain admin test account, try to reach, change or delete the backups.",
+  "From a domain-joined client and server, scan the backup servers and storage for management and service ports, before and after.",
   "Confirm that a restore works from the isolated system.",
 ]
 effort = "medium"
@@ -346,7 +378,7 @@ strategy = "substitute"
 also = [["data", "eliminate"]]
 summary = "Replace stored card numbers with tokens from a payment provider, so your own systems never hold the real numbers."
 removes = "Card numbers in your databases, logs, backups and exports. Whoever reaches them finds tokens that are worthless outside the payment provider."
-remains = "The payment provider and the integration with it. Pages that collect card data can still be skimmed in the browser unless the provider hosts the payment fields."
+remains = "The payment provider and the integration with it. Pages that collect card data can still be skimmed in the browser: hosted payment fields make this harder, but a script on the page can still swap them for a fake form."
 routes_around = [
   "Card numbers that still arrive by email, phone or in support tickets",
   "Old databases, exports and backups from before the change",

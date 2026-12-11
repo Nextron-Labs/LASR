@@ -10,7 +10,7 @@ title = "Remove optional features each system class doesn't need"
 layer = "os"
 strategy = "eliminate"
 details_idea = true
-summary = "Uninstall Windows features and server roles that a system's purpose doesn't need, such as the Windows PowerShell 2.0 engine everywhere and the Windows Subsystem for Linux on ordinary workstations. Keep a list per system class and check it after feature updates."
+summary = "Uninstall Windows features and server roles that a system's purpose doesn't need, such as the Windows PowerShell 2.0 engine on versions that still ship it (current Windows 11 and Windows Server 2025 no longer do) and the Windows Subsystem for Linux on ordinary workstations. Keep a list per system class and check it after feature updates."
 removes = "PowerShell 2.0, which runs scripts without the AMSI scanning, script block logging and Constrained Language Mode of later versions. WSL, which adds a second environment with its own programs that allowlisting rules written for Windows programs may not cover. And whatever else a role installed and never used."
 remains = "The features the role needs, and the services and listeners they bring."
 routes_around = [
@@ -20,7 +20,7 @@ routes_around = [
 ]
 verify = [
   "Per system class, list installed features and roles before and after, and again after each feature update.",
-  "As a test user, try to start powershell -version 2 and wsl.",
+  "As a test user, try to start powershell -version 2 and wsl. On current versions, -version 2 starts PowerShell 5.1 instead.",
 ]
 effort = "low"
 time_to_effect = "weeks"
@@ -36,12 +36,12 @@ id = "block-rare-kernel-modules"
 title = "Block kernel modules for rarely used protocols and file systems"
 layer = "os"
 strategy = "eliminate"
-summary = "On Linux servers, stop the kernel from loading modules for network protocols and file systems the server doesn't use, such as DCCP, SCTP, RDS and TIPC, with install rules in modprobe.d. Fixed-function hosts can stop all further module loading after boot with kernel.modules_disabled."
+summary = "On Linux servers, stop the kernel from loading modules for network protocols and file systems the server doesn't use, such as SCTP, RDS and TIPC, and DCCP on kernels older than 6.16, with install rules in modprobe.d. Some distributions already block several of these; check before counting the work. Fixed-function hosts can stop all further module loading after boot with kernel.modules_disabled."
 removes = "Kernel code that an unprivileged process could otherwise get loaded on demand, for example by opening a socket of a rare protocol. Several local root flaws sat in modules like these."
 remains = "Modules the server loads anyway and code built into the kernel. Root can still load modules directly."
 routes_around = [
   "Protocols and file systems built into the kernel instead of loaded as modules",
-  "Root, which can load a module around the install rules",
+  "Root, which can load a module around the install rules with modprobe --ignore-install or insmod, unless module loading is disabled after boot",
   "Hosts built from images that don't carry the rules",
 ]
 verify = [
@@ -52,7 +52,7 @@ effort = "low"
 time_to_effect = "days"
 side_effects = "Few on general servers. Telecom and storage systems that use SCTP or RDS need them."
 owner = "Server team"
-leverage = ["one-for-many", "quick-effect"]
+leverage = ["removes-class", "one-for-many", "quick-effect"]
 starting_points = []
 scenarios = ["privilege escalation"]
 link = "layers/os/README.md"
@@ -93,7 +93,7 @@ title = "Close kernel interfaces unprivileged code doesn't need"
 layer = "os"
 strategy = "restrict"
 details_idea = true
-summary = "On Linux hosts whose workloads don't need them, turn off io_uring (kernel.io_uring_disabled, from Linux 6.6), unprivileged eBPF (kernel.unprivileged_bpf_disabled) and unprivileged user namespaces, and limit ptrace (kernel.yama.ptrace_scope). Check first which software relies on them."
+summary = "On Linux hosts whose workloads don't need them, turn off io_uring (kernel.io_uring_disabled = 2, from Linux 6.6), keep unprivileged eBPF off (kernel.unprivileged_bpf_disabled, already the default on current major distributions), restrict unprivileged user namespaces with the distribution's control, such as the AppArmor restriction on Ubuntu, or with user.max_user_namespaces = 0 where nothing needs namespaces at all, and limit ptrace (kernel.yama.ptrace_scope). Check first which software relies on them."
 removes = "Large and complex kernel interfaces as a way for an unprivileged process, or code in a container, to reach kernel flaws and become root."
 remains = "The system calls every program needs, and the rest of the kernel's attack surface. Hosts whose workloads need an interface keep it."
 routes_around = [
@@ -108,13 +108,13 @@ verify = [
 ]
 effort = "medium"
 time_to_effect = "weeks"
-side_effects = "Browser sandboxes, rootless containers, some build tools and systemd sandboxing features use user namespaces. Some high-performance I/O software uses io_uring, and debuggers need ptrace."
+side_effects = "Browser sandboxes, rootless containers, some build tools and systemd sandboxing features use user namespaces, and user.max_user_namespaces = 0 blocks them for root as well. Some high-performance I/O software uses io_uring. Debuggers need ptrace, and ptrace_scope = 3 can't be lowered again without a reboot."
 owner = "Server team"
 leverage = ["removes-class", "one-for-many"]
 starting_points = []
 scenarios = ["privilege escalation"]
 link = "layers/os/README.md"
-case = { text = "In Google's kCTF vulnerability reward program, 60% of the Linux kernel exploits submitted over one year used io_uring. Google then disabled io_uring on ChromeOS and made it unreachable for Android apps.", source = "Google Security Blog, June 14, 2023", url = "https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html", confirm = false }
+case = { text = "In Google's kCTF vulnerability reward program, 60% of the Linux kernel exploits submitted over one year used io_uring. Google then disabled io_uring on ChromeOS and on its production servers, and made it unreachable for Android apps.", source = "Google Security Blog, June 14, 2023", url = "https://security.googleblog.com/2023/06/learnings-from-kctf-vrps-42-linux.html", confirm = false }
 
 [[measure]]
 id = "lsa-protection"
@@ -190,7 +190,7 @@ routes_around = [
 verify = ["Check that Credential Guard is running, not just configured, on each system class."]
 effort = "medium"
 time_to_effect = "weeks"
-side_effects = "NTLMv1, unconstrained Kerberos delegation and Wi-Fi or VPN setups that rely on MS-CHAPv2 with saved credentials stop working."
+side_effects = "Kerberos DES and unconstrained delegation stop working. NTLMv1, and Wi-Fi or VPN setups that use MS-CHAPv2, lose single sign-on with saved credentials and have to prompt."
 owner = "Client team"
 leverage = ["one-for-many"]
 starting_points = ["compromised-employee-account"]
@@ -248,7 +248,7 @@ effort = "medium"
 time_to_effect = "weeks"
 side_effects = "Remote Credential Guard needs Kerberos and current Windows versions. Restricted Admin mode, the older alternative, lets someone who holds the admin's hash sign in over RDP."
 owner = "Server team"
-leverage = []
+leverage = ["one-for-many"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "ransomware"]
 link = "layers/os/README.md"
@@ -291,7 +291,7 @@ title = "Block known vulnerable drivers"
 layer = "os"
 strategy = "choke-points"
 also = [["execution", "restrict"]]
-summary = "Keep Microsoft's vulnerable driver blocklist on, turn on memory integrity (HVCI) where hardware and drivers allow, and deploy the current published blocklist as an App Control policy, because the copy built into Windows can lag behind the published list. With Microsoft Defender, the attack surface reduction rule against abuse of vulnerable signed drivers adds a second check."
+summary = "Keep Microsoft's vulnerable driver blocklist on, turn on memory integrity (HVCI) where hardware and drivers allow, and deploy the current published blocklist as an App Control policy, because the copy built into Windows can lag behind the published list. With Microsoft Defender, the attack surface reduction rule against abuse of vulnerable signed drivers adds a check when such a driver is written to disk."
 removes = "Known vulnerable signed drivers as a way from administrator rights into the kernel. Ransomware operators bring such drivers to switch off endpoint protection."
 remains = "Vulnerable drivers that aren't on the list yet, and everything an administrator can do without the kernel."
 routes_around = [
@@ -477,7 +477,7 @@ effort = "low"
 time_to_effect = "days"
 side_effects = "Unsaved work in a disconnected session is lost. Long-running interactive jobs have to run as tasks instead."
 owner = "Server team"
-leverage = ["one-for-many", "quick-effect"]
+leverage = ["one-for-many"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "ransomware"]
 link = "layers/os/README.md"

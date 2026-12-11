@@ -208,7 +208,8 @@ def sheet_start(wb, data):
     legend.border = BOX
 
     text("High leverage", size=12, bold=True, gap_before=1)
-    text("A ★ marks a measure that meets at least two of these four criteria. It is the maintainers' recommendation, not "
+    text("A ★ marks a measure that meets at least two of these four criteria, at least one of them Removes a class or "
+         "Holds against persistence. It is the maintainers' recommendation, not "
          "a measurement or a ranking. Check it from your own starting access.")
     for crit in data["criteria"]:
         item(crit["name"], crit["text"])

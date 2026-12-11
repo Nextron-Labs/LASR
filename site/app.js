@@ -206,7 +206,7 @@
     const badge = m.high_leverage
       ? `<div class="badge"><div class="top-line"><span class="s">★</span> High leverage</div>
           <div class="tags">${m.leverage.map((c) => `<span class="tag on" title="${esc(criteria[c].text)}">${esc(criteria[c].name)}</span>`).join("")}</div>
-          <small>The maintainers' pick: it meets at least two criteria. Check it from your own starting point.</small></div>`
+          <small>The maintainers' pick: it meets at least two criteria, including Removes a class or Holds against persistence. Check it from your own starting point.</small></div>`
       : m.leverage && m.leverage.length
         ? `<div class="tags" style="margin:12px 0 4px">${m.leverage.map((c) => `<span class="tag" title="${esc(criteria[c].text)}">${esc(criteria[c].name)}</span>`).join("")}</div>`
         : "";

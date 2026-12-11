@@ -39,11 +39,12 @@ id = "block-legacy-authentication"
 title = "Block legacy authentication"
 layer = "identity"
 strategy = "eliminate"
-summary = "Turn off sign-in protocols that accept a password alone, such as basic authentication for IMAP, POP and SMTP AUTH, and app passwords. Block what remains with a conditional access policy for legacy clients."
+summary = "Turn off sign-in protocols that accept a password alone: SMTP AUTH with basic authentication, which a tenant admin can still switch back on, app passwords, and basic authentication on on-premises mail servers and other services. Block what remains with a conditional access policy for legacy clients. In Exchange Online, basic authentication for IMAP, POP, EWS and ActiveSync is already gone."
 removes = "Sign-ins that skip MFA because the protocol can't ask for it. A sprayed or leaked password no longer opens a mailbox through an old protocol."
 remains = "Modern sign-ins with their own weaknesses, such as phishable MFA methods and stolen session tokens. On-premises mail servers and appliances that accept basic authentication need a change of their own."
 routes_around = [
   "Printers, scanners and business applications that send mail with SMTP AUTH and were given an exception",
+  "SMTP AUTH with basic authentication switched back on by an admin after Microsoft's default change",
   "On-premises Exchange or other mail servers published to the internet",
   "App passwords created before the change",
   "Other services that accept a password alone, such as VPN gateways or LDAP binds in applications",
@@ -59,6 +60,87 @@ owner = "Identity team"
 leverage = ["removes-class", "one-for-many"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "data theft"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "remove-dangerous-certificate-templates"
+title = "Remove certificate templates and enrollment endpoints that let any user become an administrator"
+layer = "identity"
+strategy = "eliminate"
+also = [["management", "restrict"]]
+summary = "Find certificate templates that let ordinary users request a sign-in certificate for another identity, for example by supplying their own subject name. Unpublish them, or limit enrollment and require approval. Turn off NTLM on the certificate web enrollment endpoints, or remove the endpoints."
+removes = "A short path from any domain account to a certificate that signs in as a domain administrator, and NTLM relay to certificate enrollment. Such a certificate keeps working after the victim's password changes."
+remains = "The templates that are needed, the certification authorities themselves, which belong to Tier 0, and certificates already issued through the dangerous templates until they are revoked or expire."
+routes_around = [
+  "Certificates issued through the template before the change",
+  "Write rights on templates or on the CA that make a safe template dangerous again",
+  "Other CAs in the forest that nobody remembers",
+  "Web enrollment roles installed on other servers",
+]
+verify = [
+  "With an ordinary test account, run an AD CS audit tool and count the abusable templates and endpoints, before and after.",
+  "List the certificates issued from the removed templates and confirm they are revoked.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Services that enroll through a removed template, such as web servers or VPN clients, need a template with a fixed subject or with approval."
+owner = "Identity team"
+leverage = ["removes-class", "holds-under-pressure", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "ransomware"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "no-computer-accounts-for-users"
+title = "Stop ordinary users from creating computer accounts"
+layer = "identity"
+strategy = "eliminate"
+summary = "Set ms-DS-MachineAccountQuota to 0 and take Authenticated Users out of the Add workstations to domain right. Join computers through a delegated deployment account instead."
+removes = "Every domain user's ability to create computer accounts, which several escalation techniques need as their first step."
+remains = "Accounts and groups with delegated rights to create computer objects, which the quota doesn't limit."
+routes_around = [
+  "Delegated create rights on OUs, which ignore the quota",
+  "Computer accounts created before the change",
+  "Other ways to obtain an account with a service principal name",
+]
+verify = [
+  "Read ms-DS-MachineAccountQuota and the Add workstations to domain right, before and after.",
+  "With an ordinary test account, try to create a computer account. It should fail.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Technicians who join computers with their own accounts need a delegated account or a deployment process."
+owner = "Identity team"
+leverage = ["removes-class", "one-for-many", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/identity/README.md"
+
+[[measure]]
+id = "deny-network-logon-local-admins"
+title = "Deny network sign-in to local administrator accounts"
+layer = "identity"
+strategy = "eliminate"
+also = [["identity", "isolate"]]
+summary = "On domain-joined clients and member servers, add Local account and member of Administrators group (S-1-5-114) to Deny access to this computer from the network and Deny log on through Remote Desktop Services. Use Local account (S-1-5-113) where no cluster or application needs a local account over the network."
+removes = "Lateral movement with a local administrator's password or hash over SMB, WMI, WinRM and RDP, whether or not the passwords are unique."
+remains = "Local sign-in at the console, domain accounts with local admin rights, and systems outside the policy."
+routes_around = [
+  "Domain accounts that are local admins on many machines",
+  "Systems outside the domain or the policy",
+  "Exceptions for applications that sign in remotely with a local admin account",
+]
+verify = [
+  "From one test client, try to reach another's admin share and WinRM with a local administrator account, before and after.",
+  "Count clients and servers where the user right is applied.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Tools that manage machines remotely with a local admin account stop working. Failover clusters need S-1-5-114 rather than S-1-5-113."
+owner = "Client team"
+leverage = ["removes-class", "one-for-many", "quick-effect"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "ransomware"]
 link = "layers/identity/README.md"
 
 # ---------------------------------------------------------------------------
@@ -146,6 +228,33 @@ starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "data theft"]
 case = { text = "Storm-2372 sent lures disguised as Teams meeting invitations. Victims entered a device code on the real Microsoft sign-in page, and the attackers received access and refresh tokens for their accounts. Microsoft recommends blocking device code flow wherever possible.", source = "Microsoft Threat Intelligence, Storm-2372 conducts device code phishing campaign, February 2025", url = "https://www.microsoft.com/en-us/security/blog/2025/02/13/storm-2372-conducts-device-code-phishing-campaign/", confirm = false }
 
+[[measure]]
+id = "require-imdsv2"
+title = "Require session tokens for the instance metadata service"
+layer = "identity"
+strategy = "restrict"
+also = [["application", "restrict"]]
+summary = "Require IMDSv2 for all EC2 instances: set it as the account default in every region, turn on the account-level enforcement that refuses launches without it, and switch existing instances. Keep the hop limit at 1 except on container hosts that need 2."
+removes = "Theft of the instance role's credentials through request forgery flaws that can only send simple requests, on every instance covered."
+remains = "Code running on the instance, which can still obtain the credentials, and request forgery flaws that control the method and headers."
+routes_around = [
+  "Launch templates and tools that set IMDSv1 explicitly",
+  "Instances in regions or accounts where the default isn't set",
+  "Container hosts with a hop limit that lets containers reach the service",
+]
+verify = [
+  "Count instances that still accept IMDSv1, per account and region, before and after.",
+  "From a test instance, request credentials without a session token. It should fail.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old SDKs and agents that only speak IMDSv1 fail until they are updated."
+owner = "Platform team"
+leverage = ["removes-class", "one-for-many"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "layers/identity/README.md"
+
 # ---------------------------------------------------------------------------
 # Isolate
 # ---------------------------------------------------------------------------
@@ -191,7 +300,7 @@ routes_around = [
   "Other local accounts with shared passwords, created by imaging or by support tools",
   "Domain accounts that are local admin on many machines, such as helpdesk or deployment accounts",
   "Broad read rights on the password attribute in Active Directory",
-  "Machines outside the policy, such as non-Windows systems, appliances and servers in other domains",
+  "Machines outside the policy, such as Windows Server 2016 and older systems that need legacy LAPS, non-Windows systems, appliances and servers in other domains",
 ]
 verify = [
   "Take the local admin password of one test machine and try it on others. It should fail.",
@@ -202,7 +311,7 @@ effort = "low"
 time_to_effect = "weeks"
 side_effects = "Support processes that rely on a known local password must look it up instead. A machine that can't reach the directory keeps its last password until it reconnects."
 owner = "Identity team"
-leverage = ["one-for-many", "quick-effect"]
+leverage = ["removes-class", "one-for-many", "quick-effect"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "ransomware"]
 link = "layers/identity/README.md"
@@ -299,17 +408,18 @@ link = "layers/identity/README.md"
 
 [[measure]]
 id = "phishing-resistant-mfa"
-title = "Replace passwords and one-time codes with FIDO2"
+title = "Replace passwords and one-time codes with phishing-resistant sign-in"
 layer = "identity"
 strategy = "substitute"
 details_idea = true
 summary = "Move users to phishing-resistant sign-in: FIDO2 security keys, passkeys, Windows Hello for Business or certificate-based authentication. Require it with an authentication strength policy, starting with administrators, and remove SMS, voice calls, one-time codes and push approvals for those who have moved."
-removes = "Credential phishing, phishing proxies that relay passwords and one-time codes, and push bombing. The authenticator answers only the real site's domain, so a look-alike page gets nothing it can use."
+removes = "Credential phishing, phishing proxies that relay passwords and one-time codes, and push bombing. The authenticator answers only the real site's domain, so a look-alike page gets nothing it can use. Phishing that works through the real sign-in page, such as device code phishing, isn't covered."
 remains = "Sessions after sign-in: an infostealer on the device can still copy session cookies and tokens. Enrollment, recovery and the helpdesk become the easiest way in."
 routes_around = [
   "Fallback methods left enabled, such as SMS or one-time codes",
   "Account recovery and helpdesk resets that hand out a temporary password",
   "Session cookies and refresh tokens stolen from the device",
+  "Device code and consent phishing, in which the user signs in on the real page and hands over tokens or permissions",
   "Legacy protocols and applications outside the identity provider",
 ]
 verify = [

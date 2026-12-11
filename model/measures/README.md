@@ -40,7 +40,7 @@ case = { text = "...", source = "...", url = "https://...", confirm = false }   
 - **Name what remains.** Every measure leaves something reachable. Say what.
 - **Routes around it are required.** They are the mountain paths around a choke point, the exceptions, the old copies. At least two.
 - **Verification is from the starting point.** Prefer something a team can count or test before and after.
-- **High leverage is strict.** List a criterion only if it clearly holds. A measure needs two to be marked, and most measures shouldn't be.
+- **High leverage is strict.** List a criterion only if it clearly holds. A measure needs two to be marked, and at least one of them must be `removes-class` or `holds-under-pressure`: breadth and speed alone don't earn a mark. Most measures shouldn't be marked.
 - **No invented numbers.** No percentages, costs or effect sizes without a public source. Effort and time to effect are typical values, not promises.
 - **Cases need a public source.** A `case` names its source and, where possible, a URL. Commit a case only once its source has agreed to publication: git history keeps it even after the line is deleted. While you wait, you can set `confirm = true` in a local copy that you don't commit. The site build leaves such cases out.
 - **No product endorsements.** Name a product only as an example of a feature, and prefer the feature's generic name.

@@ -24,7 +24,7 @@ verify = [
 effort = "medium"
 time_to_effect = "weeks"
 side_effects = "Scripts, reports or monitoring that still rely on the old tool stop working. Someone may have been using it without telling anyone."
-owner = "Client team"
+owner = "Security team"
 leverage = ["removes-class", "quick-effect"]
 starting_points = []
 scenarios = ["ransomware", "lateral movement", "persistence"]
@@ -62,7 +62,7 @@ title = "Switch off IPMI over LAN on server management controllers"
 layer = "management"
 strategy = "eliminate"
 also = [["network", "eliminate"]]
-summary = "Server management controllers, such as iLO and iDRAC, offer IPMI over the network next to their web interface and Redfish API. Where no tool uses IPMI, switch it off."
+summary = "Server management controllers, such as iLO and iDRAC, offer IPMI over the network next to their web interface and Redfish API. Current generations ship with it off; older ones, and controllers set up for a monitoring tool, often have it on. Where no tool needs IPMI, switch it off."
 removes = "A protocol whose specification lets anyone who reaches the controller request a password hash for a user name, such as a default one, and then guess the password offline (CVE-2013-4786). The password gives the remote console and power control of the server."
 remains = "The controller's web interface, Redfish API and remote console, with their own accounts and flaws."
 routes_around = [
@@ -71,7 +71,7 @@ routes_around = [
   "Shared or default controller passwords that also work on the web interface",
 ]
 verify = [
-  "From a user network and from the server network, scan the controller addresses for UDP port 623, before and after.",
+  "From a user network and from the server network, probe the controller addresses with an IPMI request on UDP port 623, such as a version or channel query, before and after.",
   "Check the setting on every controller again after firmware updates.",
 ]
 effort = "low"
@@ -206,12 +206,13 @@ strategy = "isolate"
 also = [["identity", "isolate"]]
 summary = "Don't join ESXi hosts to Active Directory, and don't let vCenter or other hypervisor management grant administration to domain groups. Use accounts that exist only there, or a separate identity source for the administrators."
 removes = "The path from a compromised domain to every virtual machine at once. Domain admin rights, or the right to create a group with a certain name, no longer give control of the hosts and their datastores."
-remains = "The hypervisor's own accounts and the server management controllers. Their passwords must not be stored or typed on domain systems an attacker may control."
+remains = "The hypervisor's own accounts, vCenter and the server management controllers. Their passwords must not be stored or typed on domain systems an attacker may control, and their interfaces should be reachable only from an admin network."
 routes_around = [
   "Hypervisor credentials saved in password managers, scripts or browsers on domain-joined admin workstations",
   "Backup and monitoring servers in the domain that hold hypervisor admin credentials",
   "Server management controllers that give console access to the hosts",
   "The same password for the domain account and the hypervisor account",
+  "Flaws in vCenter and the hosts' own services, reachable from domain systems, which need no credentials",
 ]
 verify = [
   "List the hosts joined to the domain and the domain groups with permissions in vCenter, before and after.",
@@ -225,7 +226,7 @@ leverage = ["removes-class", "holds-under-pressure"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["ransomware", "extortion"]
 link = "layers/management/README.md"
-case = { text = "Microsoft reported in July 2024 that several ransomware operators took full control of domain-joined ESXi hosts by creating a domain group named ESX Admins and adding a user to it (CVE-2024-37085). ESXi granted members of a group with that name full administrative access by default. In several cases this led to Akira or Black Basta ransomware deployments.", source = "Microsoft Threat Intelligence, July 2024", url = "https://www.microsoft.com/en-us/security/blog/2024/07/29/ransomware-operators-exploit-esxi-hypervisor-vulnerability-for-mass-encryption/", confirm = false }
+case = { text = "Microsoft reported in July 2024 that several ransomware operators took full control of domain-joined ESXi hosts by creating a domain group named ESX Admins and adding a user to it (CVE-2024-37085). ESXi granted members of a group with that name full administrative access by default. In several cases this led to Akira or Black Basta ransomware deployments. Broadcom fixed the default in ESXi 8.0 Update 3 and planned no patch for ESXi 7.0.", source = "Microsoft Threat Intelligence, July 2024", url = "https://www.microsoft.com/en-us/security/blog/2024/07/29/ransomware-operators-exploit-esxi-hypervisor-vulnerability-for-mass-encryption/", confirm = false }
 
 [[measure]]
 id = "separate-tier0-management"
@@ -293,7 +294,7 @@ summary = "Turn on lockdown mode on ESXi hosts, so that they accept management o
 removes = "Direct sign-in to each host with local accounts such as root, through the host client, its API or SSH. A reused or guessed host password no longer gives control of the host."
 remains = "vCenter and everyone with administrator rights there. In normal lockdown mode, the local console stays open to the users listed for it, and the server management controller reaches that console remotely."
 routes_around = [
-  "Users on the exception list, often added for backup or monitoring tools",
+  "Users on the exception list, often added for backup or monitoring tools, who keep API access and, with administrator rights on the host, SSH and the ESXi Shell",
   "The host's local console, reached through the server management controller",
   "vCenter administrators, who can switch lockdown mode off again",
 ]
@@ -376,7 +377,7 @@ layer = "management"
 strategy = "substitute"
 summary = "Operators who restart services, read logs or clear caches on Windows servers don't need administrator rights. Give them a PowerShell Just Enough Administration endpoint that allows only the commands their role needs and runs them under a virtual account."
 removes = "Administrator rights on servers for these roles, and the full interactive sessions that come with them. A stolen operator account can run only the allowed commands."
-remains = "The allowed commands, and the account that runs them, which is usually a local administrator."
+remains = "The allowed commands, and the account that runs them, which by default is a local administrator, or a member of Domain Admins on a domain controller."
 routes_around = [
   "Allowed commands that can run arbitrary code, such as Start-Process or commands that accept script blocks or file paths",
   "Operators who keep their old administrator group membership",
@@ -431,7 +432,7 @@ id = "hypervisor-ssh-on-demand"
 title = "Open SSH on hypervisor hosts only for maintenance"
 layer = "management"
 strategy = "limit-time"
-summary = "Keep SSH and the ESXi Shell switched off on ESXi hosts. Whoever needs them switches them on for the task, and a timeout turns the services off again."
+summary = "Keep SSH and the ESXi Shell switched off on ESXi hosts. Whoever needs them switches them on for the task. An availability timeout (UserVars.ESXiShellTimeOut) turns the services off again, and an idle timeout (UserVars.ESXiShellInteractiveTimeOut) ends sessions left open."
 removes = "A standing SSH service on every host, which an attacker with a host password can use to copy and start tools. Outside maintenance, switching SSH on first takes administrator rights in vCenter or on the host, and leaves an event."
 remains = "Anyone with administrator rights in vCenter or on the host can switch SSH on again. Sessions opened during the window continue after the timeout."
 routes_around = [

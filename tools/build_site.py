@@ -150,7 +150,10 @@ def collect(preview=False):
             unconfirmed.append(where)
             if not preview:
                 del m["case"]
-        m["high_leverage"] = len(m.get("leverage", [])) >= 2
+        # High leverage: at least two criteria, and at least one of them says what the measure does
+        # to the attacker (removes a class or holds against persistence), not only how broad or fast it is.
+        lev = set(m.get("leverage", []))
+        m["high_leverage"] = len(lev) >= 2 and bool(lev & {"removes-class", "holds-under-pressure"})
         if m.get("details_idea") and m.get("layer") in layers and m.get("strategy") in strategies:
             m["idea_title"] = layers[m["layer"]]["ideas"][m["strategy"]]
         for tag in m.get("scenarios", []):

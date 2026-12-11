@@ -19,11 +19,12 @@ routes_around = [
 ]
 verify = [
   "Query the service state on all domain controllers.",
+  "From an ordinary test account, check whether the print system RPC interface answers on each domain controller, before and after.",
   "Check again after updates.",
 ]
 effort = "low"
 time_to_effect = "days"
-side_effects = "None on domain controllers that don't print."
+side_effects = "Domain controllers no longer prune stale printer objects from Active Directory. Prune them another way, or accept stale entries. Nothing else changes on domain controllers that don't print."
 owner = "Server team"
 leverage = ["removes-class", "quick-effect"]
 starting_points = ["compromised-employee-account"]
@@ -85,6 +86,33 @@ starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "data theft", "ransomware"]
 link = "layers/network/README.md"
 
+[[measure]]
+id = "dns-only-name-resolution"
+title = "Resolve names only through DNS"
+layer = "network"
+strategy = "eliminate"
+also = [["network", "substitute"]]
+summary = "Turn off LLMNR and NetBIOS name resolution on Windows clients and servers with the policies Turn off multicast name resolution and Configure NetBIOS settings, and, where nothing needs it, block mDNS with the host firewall. Then only your DNS servers answer name queries."
+removes = "Answers from any system on the same network segment. A compromised machine can no longer answer a mistyped or unknown name and collect the NTLM authentication of the users and systems that asked."
+remains = "DNS, which now carries all name resolution. Authentication that an attacker triggers by other means still arrives."
+routes_around = [
+  "Rogue DHCPv6 answers that point clients to an attacker's DNS server where IPv6 is on but unmanaged",
+  "DNS records that any domain user can add by default in Active Directory-integrated zones",
+  "Network adapters added later, such as VPN adapters, whose NetBIOS setting falls back to on",
+  "Systems outside group policy, such as Linux and macOS, which may use LLMNR or mDNS as well",
+]
+verify = [
+  "On a client network, listen for LLMNR, NetBIOS name and mDNS queries for an hour and count the systems that send them, before and after.",
+  "Check the NetBIOS setting on every network adapter, not only the main one.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old applications and devices that rely on NetBIOS names or broadcast discovery stop finding each other. Printers and screens found by mDNS need DNS entries or another setup."
+owner = "Client team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["lateral movement", "privilege escalation"]
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------
@@ -124,7 +152,7 @@ layer = "network"
 strategy = "restrict"
 summary = "Require signing for SMB on all Windows servers and clients. Require LDAP signing and channel binding on domain controllers."
 removes = "NTLM relay to SMB and LDAP. An attacker who captures or forces an authentication can no longer pass it on to a file server or a domain controller and act as that account there."
-remains = "Relay to other services that accept NTLM without protection, and NTLM itself. Captured authentication can still be cracked offline if the password is weak."
+remains = "Relay to other services that accept NTLM without protection, and NTLM itself. Captured authentication can still be cracked offline if the password is weak. Recent Windows versions require some of this by default; the work is in older systems, in servers that don't require inbound signing, and in channel binding, which defaults to 'when supported' rather than 'always'."
 routes_around = [
   "Web endpoints that accept NTLM without Extended Protection, such as certificate enrollment pages",
   "Other services that accept NTLM, such as database servers",
@@ -169,6 +197,33 @@ owner = "Client team"
 leverage = ["one-for-many"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["initial access", "ransomware"]
+
+[[measure]]
+id = "private-endpoints-only"
+title = "Reach cloud data services only through private endpoints"
+layer = "network"
+strategy = "restrict"
+also = [["network", "substitute"]]
+summary = "Connect cloud storage, databases and secret stores to your own network through private endpoints, and turn off their public network access."
+removes = "The public endpoint as a way in. A leaked access key or connection string no longer works from the internet."
+remains = "Everyone inside the connected networks, and the cloud control plane, where an administrator can switch public access back on."
+routes_around = [
+  "Public access left on: the private endpoint changes where the name resolves, but the public endpoint still answers",
+  "Exceptions for trusted provider services or selected public addresses",
+  "Resources of the same kind created later without the setting",
+  "Copies and exports of the data in services that are still public",
+]
+verify = [
+  "From an outside address, connect to each service's public endpoint with a valid test credential. It should be refused.",
+  "Count data services with public network access on, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Tools and partners that connect from outside lose access. Private endpoints need DNS changes and routes from every network that uses them."
+owner = "Platform team"
+leverage = ["holds-under-pressure"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["data theft", "extortion"]
 
 # ---------------------------------------------------------------------------
 # Isolate
@@ -215,6 +270,7 @@ routes_around = [
   "Management and remote support systems on the allow list",
   "Servers that all clients can reach, used as a stepping stone",
   "Existing allow rules scoped to the local subnet, which includes the neighboring clients",
+  "Inbound allow rules that installed software adds locally, unless the policy ignores local rules",
   "Clients outside the policy, such as unmanaged devices and systems that don't run Windows",
 ]
 verify = [
@@ -235,9 +291,10 @@ id = "edge-device-management-off-internet"
 title = "Take management of firewalls and VPN gateways off the internet"
 layer = "network"
 strategy = "isolate"
+also = [["management", "isolate"]]
 summary = "Offer web and SSH management of firewalls, VPN gateways and other edge devices only on a dedicated management interface, never on the interfaces that face the internet. Those offer only the service the device exists for."
 removes = "The management interface as a way in from the internet. Several waves of mass exploitation against edge devices used flaws in exactly this interface."
-remains = "The VPN portal or other service the device has to offer on the internet. Who reaches the management network from inside is a separate question, covered by the management network measure in Management & Control."
+remains = "The VPN portal or other service the device has to offer on the internet. Several large exploitation waves hit that service rather than management, and on some devices both run in the same web server process. Who reaches the management network from inside is covered by the management network measure in Management & Control."
 routes_around = [
   "Management access left on another interface, such as the VPN portal interface or a loopback address",
   "Management reachable over IPv6 on the external interface",
@@ -267,18 +324,20 @@ id = "ssh-jump-host"
 title = "SSH only through a jump host"
 layer = "network"
 strategy = "choke-points"
-summary = "Allow administrative SSH only through a hardened jump host and block direct SSH from all other networks."
+summary = "Allow administrative SSH only from a hardened jump host. Block SSH from all other networks at the network edge, and on each server allow SSH only from the jump host's addresses, so servers can't reach each other's SSH either."
 removes = "Direct SSH access to the fleet from the networks the rule covers. A new SSH flaw between patch days meets one well-maintained host instead of every server."
 remains = "The jump host and everyone who can use it. The servers still run SSH."
 routes_around = [
+  "Servers in the same network segment, which reach each other's SSH unless host firewalls limit it to the jump host",
   "Other networks with direct SSH access, such as VPN pools or cloud networks",
   "IPv6 next to filtered IPv4",
+  "Agent forwarding through the jump host, which lets anyone with root there use the administrators' keys",
   "Cloud consoles and serial access that bypass SSH",
   "Management agents that offer a remote shell",
 ]
-verify = ["From each source network, count the servers that answer on SSH directly, before and after."]
+verify = ["From each source network and from a server inside the server network, count the servers that answer on SSH directly, before and after."]
 effort = "low"
-time_to_effect = "days"
+time_to_effect = "weeks"
 side_effects = "Automation that connects directly, such as configuration management and backups, needs its own path."
 owner = "Network team"
 leverage = ["one-for-many", "quick-effect"]
@@ -315,33 +374,6 @@ starting_points = []
 scenarios = ["initial access", "data theft", "ransomware", "extortion"]
 link = "layers/network/README.md#choke-points"
 
-[[measure]]
-id = "private-endpoints-only"
-title = "Reach cloud data services only through private endpoints"
-layer = "network"
-strategy = "choke-points"
-also = [["network", "substitute"]]
-summary = "Connect cloud storage, databases and secret stores to your own network through private endpoints, and turn off their public network access."
-removes = "The public endpoint as a way in. A leaked access key or connection string no longer works from the internet."
-remains = "Everyone inside the connected networks, and the cloud control plane, where an administrator can switch public access back on."
-routes_around = [
-  "Public access left on: the private endpoint changes where the name resolves, but the public endpoint still answers",
-  "Exceptions for trusted provider services or selected public addresses",
-  "Resources of the same kind created later without the setting",
-  "Copies and exports of the data in services that are still public",
-]
-verify = [
-  "From an outside address, connect to each service's public endpoint with a valid test credential. It should be refused.",
-  "Count data services with public network access on, before and after.",
-]
-effort = "medium"
-time_to_effect = "weeks"
-side_effects = "Tools and partners that connect from outside lose access. Private endpoints need DNS changes and routes from every network that uses them."
-owner = "Platform team"
-leverage = ["holds-under-pressure"]
-starting_points = ["anonymous-internet-user"]
-scenarios = ["data theft", "extortion"]
-
 # ---------------------------------------------------------------------------
 # Substitute
 # ---------------------------------------------------------------------------
@@ -372,33 +404,6 @@ leverage = []
 starting_points = []
 scenarios = ["lateral movement", "ransomware", "data theft"]
 link = "layers/network/README.md#substitute"
-
-[[measure]]
-id = "dns-only-name-resolution"
-title = "Resolve names only through DNS"
-layer = "network"
-strategy = "substitute"
-also = [["network", "eliminate"]]
-summary = "Turn off LLMNR, NetBIOS name resolution and, where nothing needs it, mDNS on Windows clients and servers, so that only your DNS servers answer name queries."
-removes = "Answers from any system on the same network segment. A compromised machine can no longer answer a mistyped or unknown name and collect the NTLM authentication of the users and systems that asked."
-remains = "DNS, which now carries all name resolution. Authentication that an attacker triggers by other means still arrives."
-routes_around = [
-  "Rogue DHCPv6 answers that point clients to an attacker's DNS server where IPv6 is on but unmanaged",
-  "DNS records that any domain user can add by default in Active Directory-integrated zones",
-  "Network adapters added later, such as VPN adapters, whose NetBIOS setting falls back to on",
-  "Systems outside group policy, such as Linux and macOS, which may use LLMNR or mDNS as well",
-]
-verify = [
-  "On a client network, listen for LLMNR, NetBIOS name and mDNS queries for an hour and count the systems that send them, before and after.",
-  "Check the NetBIOS setting on every network adapter, not only the main one.",
-]
-effort = "low"
-time_to_effect = "weeks"
-side_effects = "Old applications and devices that rely on NetBIOS names or broadcast discovery stop finding each other. Printers and screens found by mDNS need DNS entries or another setup."
-owner = "Client team"
-leverage = ["one-for-many"]
-starting_points = ["compromised-employee-account"]
-scenarios = ["lateral movement", "privilege escalation"]
 
 [[measure]]
 id = "per-app-access-instead-of-vpn"

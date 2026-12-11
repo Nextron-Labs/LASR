@@ -120,12 +120,13 @@ title = "Stop users from granting apps access to company data"
 layer = "trust"
 strategy = "restrict"
 also = [["identity", "restrict"]]
-summary = "Change the tenant setting so that users can't consent to third-party apps on their own, or only to apps from verified publishers that ask for low-risk permissions. Send other requests through an admin consent workflow. Google Workspace and other platforms have similar controls."
+summary = "Change the tenant setting so that users can't consent to third-party apps on their own. Where that is too strict, allow consent only to apps from verified publishers that ask for low-risk permissions. Send all other requests through an admin consent workflow. Google Workspace and other platforms have similar controls."
 removes = "Consent phishing, in which a user is tricked into granting an attacker's app access to their mail and files. Also an easy way to keep access with a stolen user session."
-remains = "Apps that administrators approve, and consents granted before the change. Review and revoke those separately."
+remains = "Apps that administrators approve, and consents granted before the change. Review and revoke those separately. Since 2025, new Entra tenants default to a Microsoft-managed setting that already blocks user consent to file, mail and similar permissions; older tenants may still allow everything."
 routes_around = [
   "Consents granted before the change",
   "Administrators who approve requests without checking the app",
+  "Apps from verified publishers, a status attackers have obtained under false names",
   "Platforms outside the identity provider with their own app installs, such as code hosting or chat",
   "Device code phishing, which obtains tokens for a legitimate app instead",
 ]
@@ -138,7 +139,7 @@ effort = "low"
 time_to_effect = "days"
 side_effects = "Users wait for approval of new tools. Keep the review queue short, or people turn to tools outside the tenant."
 owner = "Identity team"
-leverage = ["one-for-many", "quick-effect"]
+leverage = ["removes-class", "one-for-many", "quick-effect"]
 starting_points = ["anonymous-internet-user", "compromised-employee-account"]
 scenarios = ["initial access", "persistence", "data theft"]
 link = "layers/trust/README.md"
@@ -205,24 +206,27 @@ id = "no-secrets-for-outside-contributions"
 title = "Build outside contributions without secrets"
 layer = "trust"
 strategy = "isolate"
-summary = "Run jobs triggered by pull requests from forks and by outside contributors without secrets and with a read-only token, and require a maintainer's approval before they run. Review workflows that run in the base repository's context on such events, such as pull_request_target in GitHub Actions, and don't let them check out or run the contributed code."
+summary = "Keep secrets and write tokens away from every job that outsiders can trigger. On GitHub, public repositories now withhold secrets from fork pull requests and block pull_request_target by default: don't allow it back without review. In private and internal repositories, keep the settings that send secrets and write tokens to pull request workflows off. Review workflows triggered by comments, issues or other workflows, and don't let them check out or run contributed code."
 removes = "The path from an anonymous person who opens a pull request to the pipeline's secrets, publishing tokens and write access to the repository."
 remains = "Builds after review and merge, which run with secrets. The reviewers become the control."
 routes_around = [
   "Workflows triggered by comments, issues or the completion of another workflow that run with secrets",
+  "Repositories where an event policy allows pull_request_target again",
+  "Private repositories that send secrets or write tokens to pull request workflows",
   "Branch names, titles and comments inserted into scripts without quoting, which inject commands",
   "Caches written by untrusted jobs and read by trusted ones",
   "Self-hosted runners that keep state between untrusted and trusted jobs",
+  "CI platforms other than GitHub, with their own defaults",
 ]
 verify = [
   "List workflows that run on events from forks or outsiders and can read secrets, before and after. Static checkers for workflow files help.",
   "Open a test pull request from a fork that tries to print a secret.",
 ]
 effort = "low"
-time_to_effect = "days"
+time_to_effect = "weeks"
 side_effects = "Tests that need secrets, for example integration tests against a cloud account, run only after a maintainer's review."
 owner = "Platform team"
-leverage = ["removes-class", "quick-effect"]
+leverage = ["quick-effect"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["supply chain", "initial access"]
 link = "layers/trust/README.md"
@@ -406,9 +410,10 @@ summary = "Let CI jobs obtain short-lived cloud credentials by presenting the CI
 removes = "Long-lived cloud keys in CI settings, build logs, repository history and runner disks. An agent that reads every log and old commit finds no key that still works."
 remains = "Every job allowed to assume the role gets credentials while it runs, valid for a short time. A compromised job or workflow can still use them."
 routes_around = [
-  "Trust policies that don't check repository and branch, which let other repositories, including ones outside your organization, assume the role",
+  "Trust policies that don't check repository and branch, or match them with broad wildcards. AWS refuses new ones without a subject check, but older policies stay as they are",
   "Old access keys no longer used in CI but never deactivated in the cloud account",
   "Workflows that anyone with write access can change to run with the role",
+  "Workflows triggered by pull requests or comments that are allowed to request the token",
   "Deployment tools outside CI that still use long-lived keys",
 ]
 verify = [
@@ -417,7 +422,7 @@ verify = [
 ]
 effort = "medium"
 time_to_effect = "weeks"
-side_effects = "Each pipeline needs a change, and the trust policies need care. Pipelines on platforms without OIDC support keep their keys for now."
+side_effects = "Each pipeline needs a change, and the trust policies need care: subject formats differ by platform and can change, as GitHub's did for new and renamed repositories in 2026. Pipelines on platforms without OIDC support keep their keys for now."
 owner = "Platform team"
 leverage = ["removes-class", "holds-under-pressure"]
 starting_points = []

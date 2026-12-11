@@ -35,7 +35,7 @@ id = "revoke-secrets-in-knowledge"
 title = "Find and revoke secrets in wikis, tickets, chats and repository history"
 layer = "knowledge"
 strategy = "eliminate"
-also = [["trust", "eliminate"]]
+also = [["identity", "eliminate"], ["trust", "eliminate"]]
 summary = "Scan wikis, tickets, chat history, file shares and the full history of repositories for passwords, keys and tokens. Revoke or rotate every valid finding, then remove the text."
 removes = "Working credentials that any account with read access can pick up, and that an agent reading everything will find. A revoked secret is useless to everyone, wherever copies of the text survive."
 remains = "Secrets that scanners don't recognize, such as passwords written in prose or shown in screenshots, and secrets posted after the scan unless new commits and messages are scanned as well. The vaults that hold the replacements become more important."
@@ -50,10 +50,10 @@ verify = [
   "Test a sample of revoked secrets and confirm they are rejected.",
 ]
 effort = "medium"
-time_to_effect = "weeks"
+time_to_effect = "months"
 side_effects = "Rotating a shared credential can break scripts and integrations that nobody knew used it. Plan each rotation with the owner."
 owner = "Security team"
-leverage = ["removes-class", "quick-effect"]
+leverage = ["removes-class"]
 starting_points = []
 scenarios = ["initial access", "lateral movement", "privilege escalation"]
 link = "layers/knowledge/README.md#eliminate"

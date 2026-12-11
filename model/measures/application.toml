@@ -70,7 +70,7 @@ routes_around = [
   "Debug settings switched back on for troubleshooting and left on",
   "Staging and test instances reachable from the internet with debug on",
   "The same endpoints on a management port or another hostname",
-  "Verbose error messages that leak the same details",
+  "Error pages from frameworks, proxies and load balancers that the application's own setting doesn't cover",
 ]
 verify = [
   "From outside, request the known debug and diagnostic paths on every hostname, before and after.",
@@ -81,7 +81,7 @@ time_to_effect = "days"
 side_effects = "Developers lose quick diagnostics in production. They need logs, metrics or a protected way to switch diagnostics on for a short window."
 owner = "Application owners"
 leverage = ["removes-class", "quick-effect"]
-starting_points = ["anonymous-internet-user"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
 scenarios = ["initial access", "data theft"]
 link = "layers/application/README.md"
 
@@ -220,6 +220,7 @@ removes = "Anonymous access to the applications behind it. An agent on the inter
 remains = "The applications and their flaws, for everyone who signs in. The proxy becomes critical and needs hardening, monitoring and a plan for failure."
 routes_around = [
   "Direct access to the origin servers, by IP address or an old hostname",
+  "Origins that trust a user header set by the proxy, which a request that reaches them another way can forge",
   "Open self-registration that turns anyone into a signed-in user",
   "Staging and test instances of the same applications",
   "Applications or paths exempted from the proxy",
@@ -227,11 +228,12 @@ routes_around = [
 ]
 verify = [
   "From the internet, connect to the origin servers directly and confirm they refuse requests that don't come through the proxy.",
+  "Send a request with a forged identity header straight to an origin. It should be refused.",
   "Count the applications that answer anonymous requests before and after.",
   "Try to register a new account on the applications behind the proxy.",
 ]
 effort = "medium"
-time_to_effect = "weeks"
+time_to_effect = "months"
 side_effects = "Machine-to-machine traffic, webhooks and public pages need exceptions."
 owner = "Platform team"
 leverage = ["one-for-many", "holds-under-pressure"]
@@ -335,6 +337,7 @@ remains = "The editing system, the build and publishing pipeline, the hosting pl
 routes_around = [
   "The old CMS instance still running under another hostname or address",
   "The editing system published to the internet for convenience",
+  "A hosted content API, preview site or editing interface that stays on the internet after the switch",
   "Third-party scripts loaded into the pages",
   "Form and search services with their own flaws",
 ]

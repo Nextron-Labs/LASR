@@ -15,7 +15,8 @@ owners = [
   "Vendor management",
 ]
 
-# A measure is marked high leverage when it meets at least two criteria.
+# A measure is marked high leverage when it meets at least two criteria,
+# and at least one of them is removes-class or holds-under-pressure.
 
 [[criterion]]
 id = "removes-class"
@@ -35,4 +36,4 @@ text = "It doesn't depend on the attacker missing something. An agent that reads
 [[criterion]]
 id = "quick-effect"
 name = "Quick to take effect"
-text = "It takes effect in days or weeks, not at the end of a long project."
+text = "It takes effect in days or weeks for everything it covers, not only for the first system, and not at the end of a long project."
