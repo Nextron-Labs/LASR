@@ -85,6 +85,35 @@ starting_points = ["anonymous-internet-user", "compromised-employee-account"]
 scenarios = ["initial access", "data theft"]
 link = "layers/application/README.md"
 
+[[measure]]
+id = "no-config-files-in-web-directory"
+title = "Remove configuration files, backups and repositories from web directories"
+layer = "application"
+strategy = "eliminate"
+also = [["data", "eliminate"]]
+summary = "Files such as .env, copies of web.config, .git directories, database dumps and archives don't belong where a web server can deliver them. Move configuration out of the web directory, deploy only the files the site needs, and turn off directory listings. As a second line, refuse these files at the proxy or CDN for all sites. Revoke every secret that was reachable."
+removes = "Secrets and source code that anyone can download without an exploit. Attackers find such files through internet search engines for exposed systems."
+remains = "Files that a flaw in the application can still read, and secrets in published JavaScript. Archived copies of old pages stay public, so revoke what they contain."
+routes_around = [
+  "Backup copies an administrator creates during maintenance",
+  "Storage buckets and file servers that list their contents",
+  "Staging servers and other hostnames that don't sit behind the proxy",
+  "Copies in internet archives",
+]
+verify = [
+  "From the internet, request a list of typical file names on every hostname, and count the hits before and after.",
+  "Look up your own domains in an internet archive and test every key you find there.",
+]
+effort = "low"
+time_to_effect = "days"
+side_effects = "Few. Software that expects its configuration next to the code needs a new path."
+owner = "Application owners"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "data theft"]
+link = "layers/application/README.md"
+case = { text = "Between April 5 and May 23, 2026, one operator's scanner collected 2,975 working keys and credentials from 1,742 hosts. It looked for exposed files and open directories and found SSH keys, AWS access keys and keys for AI services, among others.", source = "Gambit Security, August 2026", url = "https://gambit.security/ai-across-the-intrusion-lifecycle", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------
@@ -143,6 +172,64 @@ leverage = ["removes-class"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "data theft"]
 link = "examples/1000-web-applications.md"
+
+[[measure]]
+id = "pipeline-only-website-changes"
+title = "Let only the deployment pipeline change website code"
+layer = "application"
+strategy = "restrict"
+also = [["execution", "restrict"]]
+summary = "Make code, templates and scripts read-only for the account the web server runs as. Do the same for the storage buckets behind the CDN. Only the deployment pipeline may write there. Switch off plugin installation and file editing in the admin interface, and turn on versioning for the buckets."
+removes = "Web shells written into code directories, card skimmers added to existing scripts, and plugins installed through a stolen admin account."
+remains = "The pipeline and its credentials, content stored in the database, and code that runs only in memory. Whoever becomes root on the server can change the permissions back."
+routes_around = [
+  "Upload, cache and temporary directories where scripts still run",
+  "Script tags stored in database content or in a tag manager",
+  "Cloud keys outside the pipeline with write access to the bucket",
+  "Root access through a flaw in the operating system",
+]
+verify = [
+  "As the web server's account, try to create and change a file in every code directory. All attempts should fail.",
+  "Count the identities that can write to the directories and buckets behind the website, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Updates through the admin interface stop working. Plugins and the content management system have to be updated through the pipeline."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user"]
+scenarios = ["data theft", "persistence", "fraud"]
+link = "layers/application/README.md"
+case = { text = "At a US beauty retailer, an agent used a static AWS key to add a card skimmer to six script files in the bucket behind the site's CDN. It then checked the bucket's versioning, lifecycle and replication rules to rule out that the originals could be restored.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
+[[measure]]
+id = "limit-server-side-fetches"
+title = "Limit which addresses the application may fetch"
+layer = "application"
+strategy = "restrict"
+also = [["network", "restrict"]]
+summary = "Image imports, link previews, webhooks and attachments by URL make the server fetch an address that a user chose. Remove the feature where nobody needs it. Otherwise send these requests through a separate proxy that allows only web protocols and public or listed destinations, and that checks the address again after every redirect."
+removes = "The application as a way to internal systems and to the cloud's metadata service."
+remains = "The allowed destinations, and the code that processes what was fetched."
+routes_around = [
+  "Redirects and DNS names that point to an internal address after the check",
+  "Other features that fetch content, such as PDF generation, XML includes and stylesheets",
+  "Protocols besides HTTP that the library supports, such as gopher, ftp or file",
+  "Functions for administrators that nobody tested",
+]
+verify = [
+  "Enter the metadata address, a loopback address and a redirect to an internal system in every field that accepts a URL. None should be fetched.",
+  "Count the features that fetch a URL without the proxy, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Integrations with internal or unusual destinations need an entry on the list."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "privilege escalation", "data theft"]
+link = "layers/application/README.md"
+case = { text = "At a US bus company, an agent entered the address of the AWS metadata service as an attachment in the bulk email feature of the CRM. The server fetched the credentials of its cloud role and emailed them to the agent.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Isolate

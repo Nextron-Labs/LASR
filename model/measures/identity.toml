@@ -64,11 +64,11 @@ link = "layers/identity/README.md"
 
 [[measure]]
 id = "remove-dangerous-certificate-templates"
-title = "Remove certificate templates and enrollment endpoints that let any user become an administrator"
+title = "Remove AD CS templates and enrollment endpoints that let any user become an administrator"
 layer = "identity"
 strategy = "eliminate"
 also = [["management", "restrict"]]
-summary = "Find certificate templates that let ordinary users request a sign-in certificate for another identity, for example by supplying their own subject name. Unpublish them, or limit enrollment and require approval. Turn off NTLM on the certificate web enrollment endpoints, or remove the endpoints."
+summary = "In Active Directory Certificate Services (AD CS), find certificate templates that let ordinary users request a sign-in certificate for another identity, for example by supplying their own subject name. Unpublish them, or limit enrollment and require approval. Turn off NTLM on the certificate web enrollment endpoints, or remove the endpoints. Uninstall certification authorities that nobody uses."
 removes = "A short path from any domain account to a certificate that signs in as a domain administrator, and NTLM relay to certificate enrollment. Such a certificate keeps working after the victim's password changes."
 remains = "The templates that are needed, the certification authorities themselves, which belong to Tier 0, and certificates already issued through the dangerous templates until they are revoked or expire."
 routes_around = [
@@ -87,8 +87,9 @@ side_effects = "Services that enroll through a removed template, such as web ser
 owner = "Identity team"
 leverage = ["removes-class", "holds-under-pressure", "quick-effect"]
 starting_points = ["compromised-employee-account"]
-scenarios = ["privilege escalation", "ransomware"]
+scenarios = ["privilege escalation", "lateral movement", "ransomware"]
 link = "layers/identity/README.md"
+case = { text = "Gambit Security reported in August 2026 that an operator of the Aurora ransomware gave an AI agent tasks inside victims' networks. They included NTLM relay attacks and certificate attacks with Certipy, a tool for abusing AD CS.", source = "Gambit Security, August 2026", url = "https://gambit.security/blog-posts/aurora-ransomware-targets-esxi-abuses-cursor-agent-for-exploitation", confirm = false }
 
 [[measure]]
 id = "no-computer-accounts-for-users"
@@ -142,6 +143,36 @@ leverage = ["removes-class", "one-for-many", "quick-effect"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "ransomware"]
 link = "layers/identity/README.md"
+
+[[measure]]
+id = "no-password-only-remote-access"
+title = "Close remote access that accepts a password alone"
+layer = "identity"
+strategy = "eliminate"
+also = [["network", "restrict"]]
+summary = "List everything on the internet that leads to internal systems: VPN gateways, Citrix and other virtual desktops, remote desktop gateways, webmail, SSH, remote support tools and supplier portals. Connect each one to the identity provider with MFA, or switch it off. Remove local accounts on the gateways, and turn off passwords for SSH."
+removes = "Sign-ins from the internet with nothing but a stolen, leaked or guessed password."
+remains = "Phishing and push bombing against weaker MFA methods, stolen sessions, and flaws in the gateways that need no sign-in. What stays reachable needs fast patching."
+routes_around = [
+  "Local accounts on VPN gateways, which don't go through the identity provider, including ones an attacker created",
+  "Old gateways, test portals and networks of acquired companies that nobody listed",
+  "Exceptions for suppliers, service accounts and emergency access",
+  "MFA registration that is open to anyone who knows the password of an account without a second factor",
+  "A second VPN profile or an older protocol that skips the MFA step",
+]
+verify = [
+  "From the internet, sign in to each remote access point with a test account and only its password. Every attempt should fail.",
+  "Count the remote access points and the accounts that still get in without a second factor, before and after. Include local accounts on the gateways.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Suppliers and people who rarely sign in have to register a second factor first. Automated connections need certificates or keys instead of passwords."
+owner = "Identity team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user", "supplier-account"]
+scenarios = ["initial access", "ransomware"]
+link = "layers/identity/README.md"
+case = { text = "In February 2024, criminals used compromised credentials to sign in to a Citrix remote access portal of Change Healthcare that had no multi-factor authentication. They moved laterally, stole data and deployed ransomware nine days later.", source = "Testimony of UnitedHealth Group's CEO, US House Committee on Energy and Commerce, May 2024", url = "https://docs.house.gov/meetings/IF/IF02/20240501/117242/HHRG-118-IF02-Wstate-WittyS-20240501-U5.pdf", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Restrict
@@ -286,6 +317,35 @@ scenarios = ["persistence", "privilege escalation", "supply chain"]
 link = "layers/identity/README.md"
 case = { text = "In the ConnectWise supply chain attack of October 2026, agents of the ARTEX framework changed application credentials in some customers' tenants to keep access. Microsoft warns that such changes can stay active as a backdoor after the original application has been dealt with. In December 2026 it began to block new credentials on applications from other tenants by default. The broader block, which also covers service principals of your own applications, is a separate setting that stays off until you turn it on.", source = "Microsoft Threat Intelligence, October 2026, and Microsoft Learn, Restrictions on service principal credentials, December 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/", confirm = false }
 
+[[measure]]
+id = "own-secrets-per-workload"
+title = "Give each workload access only to its own secrets"
+layer = "identity"
+strategy = "restrict"
+also = [["management", "restrict"]]
+summary = "Give every server, container and function in the cloud its own role, which may read only its own secrets and use only the resources it needs. Start with roles that many workloads share, such as Kubernetes node roles, and with permissions that contain wildcards. Don't keep administrator keys in a vault that workloads can read."
+removes = "The jump from one compromised application to every secret in the vault, and from there to administrator rights."
+remains = "What the workload itself may read and do while the attacker controls it."
+routes_around = [
+  "Node roles that every container on the machine can use through the metadata service",
+  "Roles that can assume other roles or change their own permissions",
+  "One database user shared by several applications",
+  "Deployment tools that can read the secrets of every workload",
+]
+verify = [
+  "From a test container in each cluster, try to list and read secrets. Only its own should work.",
+  "Count the roles with wildcards and the workloads per role, before and after.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "A permission that was overlooked shows up as an outage. Record what each workload uses before you narrow its role."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-developer-account"]
+scenarios = ["privilege escalation", "lateral movement", "data theft"]
+link = "layers/identity/README.md"
+case = { text = "At a US bus company, the role of a Kubernetes node could read AWS Secrets Manager. Among the 30 or more secrets was a long-lived key that could assume a role with all permissions. It gave an agent access to ten production databases.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Isolate
 # ---------------------------------------------------------------------------
@@ -375,6 +435,63 @@ starting_points = ["compromised-employee-account"]
 scenarios = ["privilege escalation", "lateral movement", "ransomware"]
 link = "layers/identity/README.md"
 
+[[measure]]
+id = "no-production-credentials-in-staging"
+title = "Keep production credentials out of staging and development"
+layer = "identity"
+strategy = "isolate"
+also = [["application", "isolate"]]
+summary = "Give staging, test and development their own cloud accounts, keys, database users and admin accounts. Search their configuration, admin pages and vaults for credentials that also work in production, including keys for DNS, CDN and deployment. Replace them, and revoke the old ones."
+removes = "The path from a weaker environment into production. Whoever takes over a staging server finds no credential that works anywhere else."
+remains = "Production's own credentials, whatever staging can still reach over the network, and the code and architecture it reveals."
+routes_around = [
+  "One account for DNS, CDN or code hosting that serves both environments",
+  "Deployment pipelines that hold the credentials for staging and production",
+  "People who use the same password in both",
+  "Databases copied from production, with their password hashes and API keys",
+]
+verify = [
+  "Collect the credentials stored in staging and development and test each one against production. Count those that work, before and after.",
+  "From a staging server, try to reach production databases, vaults and cloud APIs.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Services that exist only once, such as a payment provider or a mail service, need a sandbox account. Some tests against real services stop working."
+owner = "Platform team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["anonymous-internet-user", "compromised-developer-account"]
+scenarios = ["initial access", "lateral movement", "privilege escalation"]
+link = "layers/identity/README.md"
+case = { text = "At a US retailer, an agent broke into a staging environment and found a Cloudflare Global API Key. It used the key to capture administrators' sign-ins on the production site and to take over the domain's incoming email. At another company, an agent found an AWS root access key on a staging admin page.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
+[[measure]]
+id = "signing-keys-out-of-application-files"
+title = "Keep keys that sign sessions and tokens out of application files"
+layer = "identity"
+strategy = "isolate"
+summary = "Applications sign session cookies and tokens with a key, such as a JWT signing secret or the ASP.NET machine key. Whoever has it can sign in as anyone. Let a key management service or the identity provider sign, so the application can use the key but not read it. Where that isn't possible, give each application and environment its own key, keep it out of code and web directories, and practice replacing it."
+removes = "Forged sessions made with a key read from the application's files."
+remains = "An attacker who runs code in the application can request signatures while the access lasts. Existing sessions stay valid until they expire or are revoked."
+routes_around = [
+  "Applications that still accept tokens signed with the old key",
+  "The same key on several applications or environments",
+  "Keys in backups, images and repository history",
+  "Frameworks that fall back to a default key or accept unsigned tokens",
+]
+verify = [
+  "Count the signing keys stored in application files, images and repositories, before and after.",
+  "Replace a key in a test and confirm that a cookie or token signed with the old one is refused.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Replacing a key signs all users out. Calls to a key service add some delay to each signature."
+owner = "Application owners"
+leverage = ["removes-class"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["persistence", "privilege escalation"]
+link = "layers/identity/README.md"
+case = { text = "A US parking operator removed an agent's web shells, reset the administrator password, fixed the SQL injection and changed the database password. The JWT signing secret the agent had already stolen stayed the same, so it regained administrator access and installed new web shells.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Choke Points
 # ---------------------------------------------------------------------------
@@ -444,7 +561,7 @@ title = "Replace passwords and one-time codes with phishing-resistant sign-in"
 layer = "identity"
 strategy = "substitute"
 details_idea = true
-summary = "Move users to phishing-resistant sign-in: FIDO2 security keys, passkeys, Windows Hello for Business or certificate-based authentication. Require it with an authentication strength policy, starting with administrators, and remove SMS, voice calls, one-time codes and push approvals for those who have moved."
+summary = "Move users to phishing-resistant sign-in: FIDO2 security keys, passkeys, Windows Hello for Business or certificate-based authentication. Require it with an authentication strength policy, and remove SMS, voice calls, one-time codes and push approvals for those who have moved. Administrators and remote access can move within weeks. Reaching everyone typically takes months, because each person has to register a key or a supported device and needs a safe way back in after losing it."
 removes = "Credential phishing, phishing proxies that relay passwords and one-time codes, and push bombing. The authenticator answers only the real site's domain, so a look-alike page gets nothing it can use. Phishing that works through the real sign-in page, such as device code phishing, isn't covered."
 remains = "Sessions after sign-in: an infostealer on the device can still copy session cookies and tokens. Enrollment, recovery and the helpdesk become the easiest way in."
 routes_around = [

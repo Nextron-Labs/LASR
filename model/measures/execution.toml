@@ -87,6 +87,35 @@ starting_points = ["anonymous-internet-user", "supplier-account"]
 scenarios = ["data theft", "supply chain", "initial access"]
 link = "layers/execution/README.md"
 
+[[measure]]
+id = "no-commands-from-databases"
+title = "Turn off command execution from databases"
+layer = "execution"
+strategy = "eliminate"
+also = [["data", "restrict"]]
+summary = "Keep SQL Server's xp_cmdshell off, and remove similar features in other databases, such as external procedures and untrusted procedural languages. Don't let applications sign in as a database administrator such as sa, because that account can switch the feature back on. Run the database service under an account without other rights."
+removes = "The step from an application's database account to commands on the server."
+remains = "Database administrators, who can turn the feature on again, and the data itself."
+routes_around = [
+  "Applications that connect as sa or with the sysadmin role",
+  "Scheduled database jobs and linked servers that run commands elsewhere",
+  "Old administrator passwords in copies of configuration files",
+  "Other features that load code into the database, such as CLR assemblies",
+]
+verify = [
+  "Count the instances with xp_cmdshell on and the applications that connect with administrator rights, before and after.",
+  "With an application's account, try to turn xp_cmdshell on. It should fail.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old maintenance jobs and some vendor applications rely on these features and need a replacement."
+owner = "Server team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["lateral movement", "privilege escalation", "ransomware"]
+link = "layers/execution/README.md"
+case = { text = "At a US travel agency, an agent found the password of the SQL Server account sa in an old copy of Web.config. It then ran commands on the server through xp_cmdshell.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------

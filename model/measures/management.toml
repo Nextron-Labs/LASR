@@ -83,6 +83,35 @@ starting_points = ["anonymous-internet-user", "compromised-employee-account"]
 scenarios = ["lateral movement", "privilege escalation"]
 link = "layers/management/README.md"
 
+[[measure]]
+id = "delete-root-and-global-keys"
+title = "Delete root access keys and global API keys"
+layer = "management"
+strategy = "eliminate"
+also = [["identity", "restrict"]]
+summary = "Some keys open everything in an account and can't be limited, such as access keys of the AWS root user and Cloudflare's legacy Global API Key. Delete root access keys, and in AWS Organizations remove the root credentials of member accounts centrally. Replace global keys with tokens that cover one zone and one task. Then change the global key, so the old value stops working, and don't store the new one anywhere."
+removes = "Single strings that give whoever finds them full control over a cloud account, DNS, CDN or mail routing."
+remains = "Scoped tokens with everything they allow, and the people and roles with administrator rights. The management account of an AWS organization keeps its root user."
+routes_around = [
+  "Administrator keys under another name, such as keys of an IAM user with full rights",
+  "Sign-in to the same account's console without MFA",
+  "Tokens that may create other tokens",
+  "A global key that was replaced in the integrations but never changed",
+]
+verify = [
+  "Count the root users with access keys and the integrations that use a global key, before and after. Both should reach zero.",
+  "Try an old key against the provider's API. It should be refused.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Old scripts, plugins and integrations that support only the global key stop working and need an update first."
+owner = "Platform team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-developer-account", "build-runner"]
+scenarios = ["initial access", "privilege escalation", "persistence"]
+link = "layers/management/README.md"
+case = { text = "The victim of an autonomous attack described how the agent found Cloudflare API keys in its configuration system, which had no second factor. The keys were so old that they predated fine-grained permissions, so they opened everything.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
 # --- Restrict ----------------------------------------------------------------
 
 [[measure]]
@@ -176,9 +205,9 @@ layer = "management"
 strategy = "isolate"
 also = [["network", "isolate"]]
 details_idea = true
-summary = "Put server management controllers, hypervisor hosts, vCenter and the management interfaces of storage, backup and network devices into a management network. Allow access to it only from privileged access workstations or a jump host, never from user or server networks."
+summary = "Put server management controllers, hypervisor hosts, vCenter and the management interfaces of storage, backup, network and security devices, such as firewalls and proxies, into a management network. Allow access to it only from privileged access workstations or a jump host, never from user or server networks."
 removes = "The reach of a compromised workstation, server or build runner to these interfaces, including flaws in them that need no sign-in."
-remains = "The admin workstations and jump hosts, and everyone who can use them. Cloud consoles are on the internet and need identity rules instead. Publishing interfaces of cloud platforms, such as the Kudu site of an Azure App Service, are an exception: they can be limited to a network, and their password sign-in can be switched off."
+remains = "The admin workstations and jump hosts, and everyone who can use them. Cloud consoles, including those of most EDR products, are on the internet. Limit them to the addresses of the admin network where the product allows it, and protect them with identity rules. Publishing interfaces of cloud platforms, such as the Kudu site of an Azure App Service, are an exception: they can be limited to a network, and their password sign-in can be switched off."
 routes_around = [
   "Controllers set to a shared network port, which puts them in the server's own network",
   "Dual-homed systems, such as backup servers or a vCenter with a second interface in the server network",
@@ -254,6 +283,36 @@ leverage = []
 starting_points = ["compromised-employee-account", "supplier-account"]
 scenarios = ["ransomware", "privilege escalation"]
 link = "layers/management/README.md"
+
+[[measure]]
+id = "security-consoles-out-of-domain"
+title = "Take security consoles out of the domain"
+layer = "management"
+strategy = "isolate"
+also = [["identity", "isolate"]]
+summary = "EDR consoles, firewall and proxy management, mail gateways and SIEM systems can switch off protection, and some can run commands on every endpoint. Don't join their servers to the domain, and don't grant administration to domain groups. Give their administrators separate accounts with phishing-resistant MFA that work only from admin devices. Limit remote shell and policy changes to few people, and let a second person approve exclusions and uninstalls where the product supports it."
+removes = "The path from a compromised domain or everyday account to the tools that should stop the attacker. Domain admin rights no longer switch off the EDR through its console, open the firewall or run commands through a security product."
+remains = "The consoles' own administrators, their sign-in service and the vendors' cloud platforms. The agents on the endpoints: a local administrator can still attack them, so turn on tamper protection."
+routes_around = [
+  "Single sign-on through the everyday tenant, where a tenant administrator can reset a console administrator's account or change the group that grants access",
+  "API keys and integrations with write access, for example for a SIEM or an automation platform",
+  "Console passwords saved in browsers or password managers on domain-joined workstations",
+  "Service providers with administrator access to the console",
+  "Directory accounts stored on firewalls and proxies: whoever administers the device can make it send the password to a server of their own",
+]
+verify = [
+  "With a domain admin test account, try to sign in to every security console. None should let you in.",
+  "Count the accounts and API keys that can change policies, add exclusions or open a remote shell, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators keep separate accounts for these tools. Responders need access that works during an incident, so test the emergency account and the approval step."
+owner = "Security team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["ransomware", "persistence", "lateral movement"]
+link = "layers/management/README.md"
+case = { text = "Microsoft reported in October 2023 that the group Octo Tempest compromised the accounts of security staff in victim organizations to turn off security products. With compromised accounts, it also used the victims' EDR and device management to allow malicious tools and to remove or impair security products.", source = "Microsoft Threat Intelligence, October 2023", url = "https://www.microsoft.com/en-us/security/blog/2023/10/25/octo-tempest-crosses-boundaries-to-facilitate-extortion-encryption-and-destruction/", confirm = false }
 
 # --- Choke Points ------------------------------------------------------------
 

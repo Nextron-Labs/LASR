@@ -36,7 +36,7 @@ title = "Find and revoke secrets in wikis, tickets, chats and repository history
 layer = "knowledge"
 strategy = "eliminate"
 also = [["identity", "eliminate"], ["trust", "eliminate"]]
-summary = "Scan wikis, tickets, chat history, file shares and the full history of repositories for passwords, keys and tokens. Revoke or rotate every valid finding, then remove the text."
+summary = "Scan wikis, tickets, chat history, file shares, the full history of repositories and archived copies of your own websites for passwords, keys and tokens. Revoke or rotate every valid finding, then remove the text."
 removes = "Working credentials that any account with read access can pick up, and that an agent reading everything will find. A revoked secret is useless to everyone, wherever copies of the text survive."
 remains = "Secrets that scanners don't recognize, such as passwords written in prose or shown in screenshots, and secrets posted after the scan unless new commits and messages are scanned as well. The vaults that hold the replacements become more important."
 routes_around = [
@@ -308,6 +308,35 @@ leverage = ["quick-effect"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "supply chain"]
 link = "layers/knowledge/README.md#choke-points"
+
+[[measure]]
+id = "block-secrets-before-push"
+title = "Scan every repository for secrets and block new ones before the push"
+layer = "knowledge"
+strategy = "choke-points"
+also = [["trust", "eliminate"]]
+summary = "Turn on secret scanning for all public and private repositories, including their full history, and push protection, which refuses a push that contains a recognized secret. Cover what leaves the repositories as well: packages, container images, published JavaScript, and public repositories of employees that hold company code. Give every finding an owner who revokes the secret."
+removes = "New secrets of recognized types in the covered repositories, and the long time a leaked key can stay unnoticed. Attackers search public code for the same patterns."
+remains = "Secrets that scanners don't recognize, such as plain passwords and internal tokens without a custom pattern, and every secret that was found but not revoked."
+routes_around = [
+  "Developers who bypass the block, unless a bypass needs a reason and a reviewer",
+  "Personal accounts and other code hosting services outside the organization",
+  "Wikis, tickets, chats and file shares, which need a scan of their own",
+  "Build logs, and images and packages published before the scan",
+]
+verify = [
+  "Push a test secret of a known type to a private and a public test repository. Both pushes should be refused.",
+  "Count the repositories without scanning and the findings that still authenticate, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "False positives stop a push now and then. The first scan of the history can produce more findings than a team can handle at once, so start with the secrets that still work. For private repositories, the feature may need a paid license."
+owner = "Platform team"
+leverage = ["one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-developer-account"]
+scenarios = ["initial access", "data theft", "supply chain"]
+link = "layers/knowledge/README.md#choke-points"
+case = { text = "In an autonomous attack that Gambit Security analyzed, one of the tasks in the agent's plan was to use the AWS keys and SaaS credentials from a development .env file that someone had committed.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
 
 # --- Substitute -------------------------------------------------------------
 

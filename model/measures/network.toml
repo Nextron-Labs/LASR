@@ -113,6 +113,35 @@ leverage = ["one-for-many"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "privilege escalation"]
 
+[[measure]]
+id = "no-anonymous-data-services"
+title = "Switch off access without sign-in to caches, databases and container APIs"
+layer = "network"
+strategy = "eliminate"
+also = [["data", "restrict"]]
+summary = "Redis, Elasticsearch, the Docker API, Jenkins and similar services can run without any sign-in, and some did so by default for years. Bind them to the local host where only local programs use them. Everywhere else, require authentication and encryption, and remove anonymous roles."
+removes = "Data, stored secrets and in some cases command execution for anyone who can reach the port, from the internet or from inside the network."
+remains = "Everyone with a valid account, shared service passwords, and flaws in the services that need no sign-in."
+routes_around = [
+  "Containers that publish the port on all interfaces, past the host firewall",
+  "Default or shared passwords",
+  "Test and monitoring instances that nobody listed",
+  "Anonymous read access left on for dashboards",
+]
+verify = [
+  "From the internet, a user network and a server network, connect to each service without credentials, and count those that answer with data, before and after.",
+  "Repeat the scan after updates and new deployments.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Applications that connect without a password need new settings, and some services need a restart."
+owner = "Platform team"
+leverage = ["removes-class"]
+starting_points = []
+scenarios = ["initial access", "lateral movement", "data theft"]
+link = "layers/network/README.md"
+case = { text = "Gambit Security analyzed an attack framework that goes after Redis, Elasticsearch and Docker services without authentication. In one case, an AWS key from an exposed Redis server gave the attacker administrator access to a SaaS provider's AWS account.", source = "Gambit Security, August 2026", url = "https://gambit.security/ai-across-the-intrusion-lifecycle", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------

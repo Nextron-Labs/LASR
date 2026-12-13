@@ -83,6 +83,34 @@ starting_points = []
 scenarios = ["privilege escalation"]
 link = "layers/os/README.md"
 
+[[measure]]
+id = "no-root-through-scripts"
+title = "Remove sudo rules, root jobs and NFS exports that hand out root"
+layer = "os"
+strategy = "eliminate"
+summary = "On Linux servers, find sudo rules that let service accounts run interpreters or editors without a password, root cron jobs that run scripts others can write, and NFS exports with no_root_squash. Remove them, or narrow them to one fixed command in a file that only root can change."
+removes = "Ways from a service account to root that need no kernel flaw."
+remains = "Kernel flaws, SUID programs and the administrators' own sudo rights."
+routes_around = [
+  "Installers or configuration management that put the old rule back",
+  "Scripts that are safe themselves but call another file others can write",
+  "Membership in groups such as docker or disk, which amounts to root",
+  "Administrators' SSH keys left on the server",
+]
+verify = [
+  "As each service account, list the sudo rules and the files it can write that root runs, and count the findings before and after.",
+  "As root on a client, create a file on each NFS export. The server should assign it to an unprivileged user.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Automation that relied on a broad rule needs a narrow one."
+owner = "Server team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-developer-account"]
+scenarios = ["privilege escalation", "lateral movement"]
+link = "layers/os/README.md"
+case = { text = "In a 2026 attack on an online retailer, an agent got code execution through a file upload. The account it landed on could run Python through sudo without a password, which made it root. An NFS export with no_root_squash then gave it the database credentials of the company's blog.", source = "Gambit Security, September 2026", url = "https://gambit.security/blog-posts/autonomous-ai-agents-online-retailers-25-a-company", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------
