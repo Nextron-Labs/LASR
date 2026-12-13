@@ -10,7 +10,7 @@ strategy = "eliminate"
 details_idea = true
 summary = "List the third-party apps and integrations that hold access to your tenants: enterprise apps and user consents in Microsoft 365 or Google Workspace, GitHub and GitLab apps, chat apps, connected apps in the CRM, and webhooks. Remove those without an owner or recent use, and revoke their tokens and grants."
 removes = "Tokens held by outside parties that reach mail, files, code or customer data. A breach at a vendor you no longer use can't reach you through them."
-remains = "The integrations you keep, and the security of their vendors. Users can grant access to new apps again unless consent is restricted."
+remains = "The integrations you keep, and the security of their vendors. They sign in with their own credentials, without a user and without MFA, so a theft at the vendor reaches you directly. Users can grant access to new apps again unless consent is restricted."
 routes_around = [
   "Users who consent to new apps after the clean-up",
   "Integrations that use a service account's password or a personal access token instead of OAuth",
@@ -29,6 +29,7 @@ leverage = ["removes-class"]
 starting_points = ["supplier-account"]
 scenarios = ["data theft", "persistence", "supply chain"]
 link = "layers/trust/README.md"
+case = { text = "In October 2026, an attacker used stolen credentials of several ConnectWise cloud applications to enter customers' Microsoft 365 tenants, and tried to sign in to more than 2,250 of them. No user had to sign in, because the customers had already granted the applications access. Microsoft told customers to check every tenant where the applications had ever been authorized, even if the integration was no longer in use.", source = "Microsoft Threat Intelligence, October 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/", confirm = false }
 
 [[measure]]
 id = "remove-unused-supplier-access"

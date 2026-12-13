@@ -13,7 +13,7 @@ LASR is meant to be used by a mixed group: security architects, administrators, 
 Agree on three things and write them at the top of the sheet:
 
 - **Scope.** One system, application or environment, not the whole organization.
-- **Starting access.** Whose view do we take? An anonymous internet user, a compromised employee account, a compromised developer account, a build runner or a supplier account. With network access, look at outbound connections as well.
+- **Starting access.** Whose view do we take? An anonymous internet user, a compromised employee account, a compromised developer account, a build runner or a supplier account. A supplier account includes the applications and tokens the supplier has in your tenant, not only its people. With network access, look at outbound connections as well.
 - **Required business capability.** What does this system actually have to do, and for whom? Everything else is a candidate for reduction.
 
 ## Steps

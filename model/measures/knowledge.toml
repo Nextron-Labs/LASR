@@ -57,6 +57,7 @@ leverage = ["removes-class"]
 starting_points = []
 scenarios = ["initial access", "lateral movement", "privilege escalation"]
 link = "layers/knowledge/README.md#eliminate"
+case = { text = "From August 2026 on, Microsoft saw attackers use an agentic framework to search public GitHub repositories for credentials. In one case an agent went from that search to taking data out of an Azure Key Vault in five minutes. Microsoft stresses that removing a leaked secret from the code doesn't make it invalid. It has to be revoked or rotated.", source = "Microsoft Threat Intelligence, November 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/11/05/threat-actors-use-agentic-ai-tooling-to-find-and-abuse-exposed-secrets/", confirm = false }
 
 [[measure]]
 id = "clean-sysvol-credentials"

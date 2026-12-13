@@ -206,7 +206,7 @@ strategy = "restrict"
 also = [["network", "substitute"]]
 summary = "Connect cloud storage, databases and secret stores to your own network through private endpoints, and turn off their public network access."
 removes = "The public endpoint as a way in. A leaked access key or connection string no longer works from the internet."
-remains = "Everyone inside the connected networks, and the cloud control plane, where an administrator can switch public access back on."
+remains = "Everyone inside the connected networks, and the cloud control plane, where an administrator can switch public access back on or run commands on a virtual machine inside the network."
 routes_around = [
   "Public access left on: the private endpoint changes where the name resolves, but the public endpoint still answers",
   "Exceptions for trusted provider services or selected public addresses",
@@ -373,6 +373,7 @@ leverage = ["one-for-many"]
 starting_points = []
 scenarios = ["initial access", "data theft", "ransomware", "extortion"]
 link = "layers/network/README.md#choke-points"
+case = { text = "On compromised servers, Microsoft saw agents of the ARTEX framework download remote access tools with curl and netcat, and use changing webhook.site addresses to fetch scripts and send back command output. It recommends letting web servers reach only the destinations they need.", source = "Microsoft Threat Intelligence, November 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Substitute

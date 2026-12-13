@@ -178,7 +178,7 @@ also = [["network", "isolate"]]
 details_idea = true
 summary = "Put server management controllers, hypervisor hosts, vCenter and the management interfaces of storage, backup and network devices into a management network. Allow access to it only from privileged access workstations or a jump host, never from user or server networks."
 removes = "The reach of a compromised workstation, server or build runner to these interfaces, including flaws in them that need no sign-in."
-remains = "The admin workstations and jump hosts, and everyone who can use them. Cloud consoles are on the internet and need identity rules instead."
+remains = "The admin workstations and jump hosts, and everyone who can use them. Cloud consoles are on the internet and need identity rules instead. Publishing interfaces of cloud platforms, such as the Kudu site of an Azure App Service, are an exception: they can be limited to a network, and their password sign-in can be switched off."
 routes_around = [
   "Controllers set to a shared network port, which puts them in the server's own network",
   "Dual-homed systems, such as backup servers or a vCenter with a second interface in the server network",

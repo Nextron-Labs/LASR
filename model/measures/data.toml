@@ -241,6 +241,7 @@ routes_around = [
   "Hypervisor or storage administrators who can delete snapshots",
   "Flaws in the backup software's own services, reachable from the domain network, which need no credentials",
   "Backup administrator passwords typed or saved on domain-joined workstations",
+  "A cloud backup service whose application holds broad rights in your tenant. Whoever steals the vendor's credentials gets those rights",
 ]
 verify = [
   "With a domain admin test account, try to reach, change or delete the backups.",

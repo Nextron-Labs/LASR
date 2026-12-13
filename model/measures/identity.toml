@@ -254,6 +254,37 @@ leverage = ["removes-class", "one-for-many"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "data theft"]
 link = "layers/identity/README.md"
+case = { text = "Microsoft saw agents of the ARTEX framework use an XXE flaw in an application to ask a cloud metadata service for role credentials. The report doesn't name the cloud provider.", source = "Microsoft Threat Intelligence, November 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/", confirm = false }
+
+[[measure]]
+id = "block-app-credential-additions"
+title = "Block new secrets on cloud applications"
+layer = "identity"
+strategy = "restrict"
+also = [["trust", "restrict"]]
+summary = "Set a tenant-wide policy that refuses new client secrets on applications and new credentials on service principals, with named exceptions. In Entra ID these are the application policies Block password addition and Block service principal credentials. Give applications managed identities or federated credentials instead, and delete the secrets nobody uses."
+removes = "An easy way to keep access. Whoever takes over an account or application that may manage others can no longer add a secret of their own and sign in as that application. New long-lived secrets, which tend to end up in code and configuration files, stop appearing as well."
+remains = "Secrets and certificates that already exist: they keep working until they expire or are deleted. Certificates and federated credentials on your own app registrations. And the supplier's own credentials for its application, which are managed in the supplier's tenant."
+routes_around = [
+  "Secrets added before the policy, by you or by an attacker",
+  "Applications and accounts on the exception list",
+  "A certificate or federated credential added to an app registration instead of a secret",
+  "An attacker with an administrator role who switches the policy off or adds an exception",
+  "Other tenants, cloud accounts and SaaS platforms that the policy doesn't cover",
+]
+verify = [
+  "With a test administrator account that isn't excepted, try to add a secret to a test application and a credential to a service principal. Both should be refused.",
+  "Count the applications with a valid client secret, and the exceptions, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "An application that still uses a secret breaks when the old one expires and no new one can be added. List those applications first and give them an exception with an end date. Applications with SAML sign-on need new signing certificates from time to time, so exclude them where the policy offers it."
+owner = "Identity team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-developer-account", "supplier-account"]
+scenarios = ["persistence", "privilege escalation", "supply chain"]
+link = "layers/identity/README.md"
+case = { text = "In the ConnectWise supply chain attack of October 2026, agents of the ARTEX framework changed application credentials in some customers' tenants to keep access. Microsoft warns that such changes can stay active as a backdoor after the original application has been dealt with. In December 2026 it began to block new credentials on applications from other tenants by default. The broader block, which also covers service principals of your own applications, is a separate setting that stays off until you turn it on.", source = "Microsoft Threat Intelligence, October 2026, and Microsoft Learn, Restrictions on service principal credentials, December 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/10/21/storm-0940-uses-artex-agentic-ai-connectwise-supply-chain-compromise/", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Isolate
@@ -315,6 +346,7 @@ leverage = ["removes-class", "one-for-many", "quick-effect"]
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "ransomware"]
 link = "layers/identity/README.md"
+case = { text = "The FBI lists reading LAPS passwords among the activity observed in attacks with the ARTEX framework. Unique passwords stop one password from opening many machines, but whoever may read the store has them all.", source = "FBI, FLASH-20261113-001, November 2026", url = "https://www.ic3.gov/CSA/2026/261113.pdf", confirm = false }
 
 [[measure]]
 id = "confine-domain-admins"
@@ -421,6 +453,7 @@ routes_around = [
   "Session cookies and refresh tokens stolen from the device",
   "Device code and consent phishing, in which the user signs in on the real page and hands over tokens or permissions",
   "Legacy protocols and applications outside the identity provider",
+  "Applications that sign in with their own secret or certificate, including those of your suppliers. No user is involved, so MFA never applies",
 ]
 verify = [
   "Count accounts that can still sign in with a password, a one-time code or a push approval, before and after.",

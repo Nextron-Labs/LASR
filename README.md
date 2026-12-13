@@ -180,6 +180,8 @@ LASR is a working draft. Names, order, boundaries, the number of layers and the 
 - Justin Elze (TrustedSec), [Accuracy Through Volume of Fire](https://trustedsec.com/blog/accuracy-through-volume-of-fire)
 - [Mandiant on Agentic Offensive Frameworks](https://cloud.google.com/blog/topics/threat-intelligence/artex-and-friends-enter-agentic-offensive-frameworks)
 - [Unit 42 on the Cairn framework and autonomous intrusions](https://unit42.paloaltonetworks.com/cairn-framework-ai-autonomous-attacks/)
+- Microsoft Threat Intelligence, [What defenders need to know about ARTEX](https://www.microsoft.com/en-us/security/blog/2026/11/25/what-defenders-need-to-know-artex-agentic-ai-framework-threat-actors-abuse/), November 2026
+- FBI, [Threat Overview of ARTEX](https://www.ic3.gov/CSA/2026/261113.pdf) (PDF), November 2026
 
 ## License
 

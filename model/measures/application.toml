@@ -63,9 +63,9 @@ id = "remove-debug-endpoints"
 title = "Remove debug and diagnostic endpoints from production"
 layer = "application"
 strategy = "eliminate"
-summary = "Turn off debug modes, diagnostic and actuator endpoints, API test consoles, PHP info pages and detailed stack traces in production, and block their paths at the proxy as a second line."
+summary = "Turn off debug modes, diagnostic and actuator endpoints, API test consoles, PHP info pages and detailed stack traces in production, and block their paths at the proxy as a second line. Don't publish source maps, and publish API descriptions only where outside developers need them."
 removes = "Endpoints that hand out environment variables, configuration, memory dumps or source paths. These often contain secrets, such as database passwords and API keys, and need no exploit at all."
-remains = "Logs and monitoring as the way to diagnose problems. Secrets that were exposed before the change still have to be rotated."
+remains = "Logs and monitoring as the way to diagnose problems. The JavaScript that the browser needs: routes and secrets in it stay readable for everyone. Secrets that were exposed before the change still have to be rotated."
 routes_around = [
   "Debug settings switched back on for troubleshooting and left on",
   "Staging and test instances reachable from the internet with debug on",
@@ -223,7 +223,7 @@ routes_around = [
   "Origins that trust a user header set by the proxy, which a request that reaches them another way can forge",
   "Open self-registration that turns anyone into a signed-in user",
   "Staging and test instances of the same applications",
-  "Applications or paths exempted from the proxy",
+  "Applications or paths exempted from the proxy, such as Exchange web services for mail clients",
   "API clients and webhooks that get their own route",
 ]
 verify = [
@@ -240,6 +240,7 @@ leverage = ["one-for-many", "holds-under-pressure"]
 starting_points = ["anonymous-internet-user"]
 scenarios = ["initial access", "data theft"]
 link = "examples/1000-web-applications.md"
+case = { text = "In December 2026, Microsoft fixed a flaw in ASP.NET on .NET Framework (CVE-2026-142748) that let anyone who could send a request run code on the server, without signing in. Exchange and SharePoint servers can be affected too. Microsoft saw the ARTEX framework in many of the attacks it reviewed. For servers that can't be updated yet, its first temporary control is to let only the networks and users that need the application reach it.", source = "Microsoft Security Research, December 2026", url = "https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/", confirm = false }
 
 [[measure]]
 id = "api-gateway"
