@@ -1,0 +1,26 @@
+name: Model or workshop
+description: Layers, strategies, the poster, the template, or how a workshop went
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please leave out confidential details, such as names of customers, systems or people.
+  - type: dropdown
+    id: part
+    attributes:
+      label: What is it about?
+      options:
+        - Layers
+        - Strategies
+        - Poster or slides
+        - Interactive map
+        - Workshop guide or template
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you notice?
+      description: For a workshop, it helps to know the starting point you picked and where the map got in the way.
+    validations:
+      required: true

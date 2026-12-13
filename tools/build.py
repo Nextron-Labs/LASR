@@ -10,6 +10,7 @@ Writes:
     poster/lasr-poster-{dark,light}.svg (+ .png at 2x), portrait
     poster/lasr-poster-landscape-{dark,light}.svg (+ .png at 2x)
     layers/<id>/banner-{dark,light}.svg
+    site/social-card.png, the preview image for links to the map
     generated sections in README.md, strategies/*.md and workshop/blank-matrix.md, between <!-- lasr:begin X --> and <!-- lasr:end X -->
 
 Needs only the Python standard library (3.11+). PNG rendering uses rsvg-convert (librsvg).
@@ -433,6 +434,30 @@ def banner(layer, theme):
 
 
 # ---------------------------------------------------------------------------
+# Social card: the preview image for links to the interactive map
+# ---------------------------------------------------------------------------
+
+def social_card():
+    th, w, h, x = THEMES["dark"], 1200, 630, 72
+    p = svg_open(w, h, f"{META['name']}: {META['title']}", "Preview image for the interactive map")
+    p.append(f'<rect width="{w}" height="{h}" fill="{th["bg"]}"/>')
+    p.append(text(x - 6, 258, META["name"], 190, th["text"], weight=700, ls=-6))
+    for i, line in enumerate(wrap(META["title"], 44, 520, bold=True)):
+        p.append(text(x, 338 + i * 54, line, 44, th["text"], weight=700))
+    p.append(text(x, 452, META["subtitle"], 25, th["body"]))
+    p.append(mono_label(x, 560, f"{len(LAYERS)} layers · {len(STRATEGIES)} strategies · one map", th["muted"], 17))
+    bx, bw, gap = 660, w - 660, 6
+    bh = (h - gap * (len(LAYERS) - 1)) / len(LAYERS)
+    for i, layer in enumerate(LAYERS):
+        y = i * (bh + gap)
+        p.append(f'<rect x="{bx}" y="{y:.1f}" width="{bw}" height="{bh:.1f}" fill="{layer["color"]["dark"]}"/>')
+        p.append(icon(layer["id"], bx + 26, y + bh / 2 - 19, 38, th["on_color"], layer["color"]["dark"]))
+        p.append(text(bx + 88, y + bh / 2 + 10, layer["name"], 29, th["on_color"], weight=700))
+    p.append("</svg>")
+    return "\n".join(p) + "\n"
+
+
+# ---------------------------------------------------------------------------
 # Generated Markdown
 # ---------------------------------------------------------------------------
 
@@ -545,6 +570,10 @@ def main(argv):
             d = ROOT / "layers" / layer["id"]
             d.mkdir(parents=True, exist_ok=True)
             (d / f"banner-{theme}.svg").write_text(banner(layer, theme), encoding="utf-8")
+
+    if want_png:
+        subprocess.run(["rsvg-convert", "-o", str(ROOT / "site" / "social-card.png")],
+                       input=social_card().encode("utf-8"), check=True)
 
     readme = ROOT / "README.md"
     replace_section(readme, "layers", md_layers())

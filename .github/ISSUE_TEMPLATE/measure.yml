@@ -1,0 +1,37 @@
+name: Measure
+description: A measure is wrong, outdated, missing or wrongly marked as high leverage
+title: "Measure: "
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Please leave out confidential details, such as names of customers, systems or people.
+  - type: input
+    id: measure
+    attributes:
+      label: Which measure?
+      description: Its title, or its id from the address of the map. Leave this empty for a new measure.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - Something is wrong or outdated
+        - A route around it or a remaining risk is missing
+        - The high-leverage mark should change
+        - It belongs in another layer or strategy
+        - A new measure
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What should change, and why?
+      description: For a new measure, say what it removes, what remains and which routes lead around it.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Public source
+      description: A link, if there is one. Your own experience counts too.

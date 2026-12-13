@@ -195,6 +195,7 @@
   function measureHtml(m) {
     const l = layers[m.layer];
     const link = m.link ? `<a class="btn" href="${esc(D.repoUrl + m.link)}" target="_blank" rel="noopener">Read more on GitHub ↗</a>` : "";
+    const feedback = `https://${D.meta.repo}/issues/new?template=measure.yml&title=${encodeURIComponent(`Measure: ${m.title}`)}&measure=${encodeURIComponent(m.id)}`;
     if (m.idea) {
       return `<div class="lc" style="${colorVars(m.layer)}">${where(m)}
         <h2 id="drawer-title">${esc(m.title)}</h2>
@@ -219,7 +220,7 @@
     const c = m.case
       ? `<h3>From the field</h3><div class="case"><p>${esc(m.case.text)}</p><small>${m.case.url
           ? `<a href="${esc(m.case.url)}" target="_blank" rel="noopener">${esc(m.case.source)}</a>` : esc(m.case.source)}</small>
-          ${m.case.confirm ? '<div class="confirm">Prototype note: confirm with the source before publishing.</div>' : ""}</div>`
+          ${m.case.confirm ? '<div class="confirm">Not for publication yet: confirm with the source first.</div>' : ""}</div>`
       : "";
     return `<div class="lc" style="${colorVars(m.layer)}">${where(m)}
       <h2 id="drawer-title">${esc(m.title)}</h2>
@@ -238,7 +239,7 @@
         <div class="fact wide"><span class="meta-label">What can break</span>${esc(m.side_effects || "—")}</div>
       </div>
       ${c}${also}
-      <div class="actions">${shortlistButton(m.id)}${link}</div></div>`;
+      <div class="actions">${shortlistButton(m.id)}${link}<a class="btn" href="${esc(feedback)}" target="_blank" rel="noopener">Suggest a change ↗</a></div></div>`;
   }
 
   function openMeasure(id, push = true) {

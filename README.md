@@ -6,6 +6,8 @@ LASR (say "laser") helps teams map their own environment and find changes that r
 
 LASR is a map, not a standard. It gives teams questions for developing their own measures. It doesn't assign a hardening level and doesn't expect an entry in every field.
 
+**Interactive map:** [nextron-labs.github.io/LASR](https://nextron-labs.github.io/LASR/)
+
 **Slides:** [view the LASR deck in Figma](https://www.figma.com/deck/w2ZaH8APvreCnK2hjZc40K)
 
 ## The poster
@@ -130,7 +132,7 @@ Edit `model/lasr.toml`, then run:
 python3 tools/build.py
 ```
 
-This regenerates the poster, the layer banners and the tables in this README, the strategy pages and the blank matrix. It also checks that every layer page explains each idea from the model. It needs Python 3.11 or later and nothing else. PNG rendering uses `rsvg-convert` from librsvg if it is installed.
+This regenerates the poster, the layer banners, the preview image for links to the map and the tables in this README, the strategy pages and the blank matrix. It also checks that every layer page explains each idea from the model. It needs Python 3.11 or later and nothing else. PNG rendering uses `rsvg-convert` from librsvg if it is installed.
 
 ### The interactive map
 
@@ -148,7 +150,7 @@ To share the map before the site is public, for example for feedback, build it a
 python3 tools/build_site.py --bundle
 ```
 
-This writes `dist/lasr-map.html`, about 440 KB, which isn't committed. It holds the styles, the data, the code and the workshop template. It opens from disk with a double-click, and needs no server and no network. Its label reads "Preview" with the build date, so feedback can name the version it refers to. It never includes unconfirmed cases: `--bundle` refuses to run with `--preview`. The "Read more on GitHub" links work only for people with access to the repository.
+This writes `dist/lasr-map.html`, about 460 KB, which isn't committed. It holds the styles, the data, the code and the workshop template. It opens from disk with a double-click, and needs no server and no network. Its label reads "Preview" with the build date, so feedback can name the version it refers to. It never includes unconfirmed cases: `--bundle` refuses to run with `--preview`. The "Read more on GitHub" links work only for people with access to the repository.
 
 The workflow in `.github/workflows/pages.yml` validates every pull request that touches the model, the measures or the site. After a merge to `main` it publishes the map to GitHub Pages, but only while the repository is public. To turn this on once, set Settings → Pages → Source to "GitHub Actions".
 
@@ -166,12 +168,18 @@ This one script needs `openpyxl` (`pip install openpyxl`). The workbook is commi
 
 LASR is a working draft. Names, order, boundaries, the number of layers and the graphic design are open.
 
-- **How few layers are enough to remember?** Compare the four-, eight- and nine-layer versions with the same examples. The four original layers are Knowledge, Identity & Session, Application and Network & Services.
+- **How few layers are enough to remember?** LASR started with four layers: Knowledge, Identity & Session, Application and Network & Services. It now has nine. Which of them would you drop or merge without losing measures that matter to you?
 - **Which layers stay separate?** Does Management & Control justify its own layer? Do Data and Knowledge stay apart? Service is now part of Network & Service, and Operating System is new. Does the line between what the network reaches and what code on a host reaches hold up in workshops?
 - **Where should a team start?** A fixed ranking of the layers doesn't fit every environment. Would example orders for common scenarios help, such as ransomware in a Windows domain or attacks from the internet on web applications?
 - **How visible should choke points be?** Should Choke Points stay a column of its own? How do we mark an existing control that can be bypassed?
 - **How should priorities be marked?** Which way works best in a workshop, and how does time to effect stay visible?
-- **Does the name work?** Name collisions haven't been checked.
+- **Does the name work?** LASR is also the acronym of the UK's [Laboratory for AI Security Research](https://lasr.ac.uk/), which has no connection to this project. That's why we write out "Layered Attack Surface Reduction" next to it.
+
+**How the measures were made:** AI agents helped to draft and review the measures on the map. Treat them as a starting point, check them against your own environment, and tell us when one is wrong or outdated.
+
+## Contributing
+
+Feedback is welcome, above all on measures that are wrong, missing or wrongly marked as high leverage. [Open an issue](https://github.com/Nextron-Labs/LASR/issues/new/choose) or read the [contribution guide](CONTRIBUTING.md).
 
 ## Background reading
 

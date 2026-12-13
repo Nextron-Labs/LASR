@@ -275,6 +275,8 @@ input[type="search"] { width: 100%; min-width: 0; }
 }
 .foot p { margin: 0 0 4px; }
 .foot .right { text-align: right; }
+.foot .links a { color: var(--body); margin-left: 14px; }
+.foot .links a:first-child { margin-left: 0; }
 
 /* ---------- drawer ---------- */
 
@@ -343,17 +345,22 @@ input[type="search"] { width: 100%; min-width: 0; }
   .legend { margin-left: 0; }
 }
 
+/* Below this width the seven columns no longer fit: stack each layer's cells under its heading. */
+@media (max-width: 1160px) {
+  .map { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .head-corner, .head-strategy { display: none; }
+  .row-head { grid-column: 1 / -1; margin-top: 14px; min-height: 0; }
+  .cell { min-height: 0; }
+  .cell .cell-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: 1.2px; }
+  .cell .cell-label svg { width: 12px; height: 12px; }
+}
+
 @media (max-width: 900px) {
   .download { flex-direction: column; align-items: flex-start; }
   .top, .intro, .controls, .map, .section, .foot { padding-left: 18px; padding-right: 18px; }
   .word { font-size: 48px; }
   .controls { position: static; }
   .map { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .head-corner, .head-strategy { display: none; }
-  .row-head { grid-column: 1 / -1; margin-top: 14px; min-height: 0; }
-  .cell { min-height: 0; }
-  .cell .cell-label { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: 1.2px; }
-  .cell .cell-label svg { width: 12px; height: 12px; }
   .criteria, .steps, .facts { grid-template-columns: 1fr; }
   .foot .right { text-align: left; }
 }

@@ -199,7 +199,7 @@ def write_bundle(data_js):
     put('<script src="data.js"></script>', "<script>\n" + inline_script(data_js) + "</script>")
     put('<script src="app.js"></script>',
         "<script>\n" + inline_script((site / "app.js").read_text(encoding="utf-8")) + "</script>")
-    put('<span class="pill">Prototype</span>',
+    put('<span class="pill">Working draft</span>',
         f'<span class="pill">Preview · {datetime.date.today().isoformat()}</span>')
     if TEMPLATE.exists():
         xlsx = base64.b64encode(TEMPLATE.read_bytes()).decode("ascii")

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Interactive map
+    url: https://nextron-labs.github.io/LASR/
+    about: Look up a measure first. "Suggest a change" on its page opens the right form.
