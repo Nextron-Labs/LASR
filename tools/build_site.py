@@ -121,6 +121,9 @@ def collect(preview=False):
         for pair in m.get("also", []):
             if len(pair) != 2 or pair[0] not in layers or pair[1] not in strategies:
                 errors.append(f"{where}: bad also entry {pair}")
+        routes = m.get("routes_around")
+        if not isinstance(routes, list) or sum(1 for r in routes if isinstance(r, str) and r.strip()) < 2:
+            errors.append(f"{where}: routes_around must list at least two routes")
         for c in m.get("leverage", []):
             if c not in crit_ids:
                 errors.append(f"{where}: unknown criterion {c}")
