@@ -93,7 +93,7 @@ title = "Turn off command execution from databases"
 layer = "execution"
 strategy = "eliminate"
 also = [["data", "restrict"]]
-summary = "Keep SQL Server's xp_cmdshell off, and remove similar features in other databases, such as external procedures and untrusted procedural languages. Don't let applications sign in as a database administrator such as sa, because that account can switch the feature back on. Run the database service under an account without other rights."
+summary = "Keep SQL Server's xp_cmdshell off, and remove similar features in other databases, such as external procedures and untrusted procedural languages. Don't let applications sign in as a database administrator such as sa, because that account can switch the feature back on. In PostgreSQL, superusers and members of pg_execute_server_program can run commands, so an application's account should be neither. Run the database service under an account without other rights."
 removes = "The step from an application's database account to commands on the server."
 remains = "Database administrators, who can turn the feature on again, and the data itself."
 routes_around = [
@@ -115,6 +115,35 @@ starting_points = ["anonymous-internet-user", "compromised-employee-account"]
 scenarios = ["lateral movement", "privilege escalation", "ransomware"]
 link = "layers/execution/README.md"
 case = { text = "At a US travel agency, an agent found the password of the SQL Server account sa in an old copy of Web.config. It then ran commands on the server through xp_cmdshell.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
+[[measure]]
+id = "no-shell-for-web-applications"
+title = "Stop web applications from starting a shell"
+layer = "execution"
+strategy = "eliminate"
+also = [["os", "restrict"]]
+summary = "A customer portal doesn't need a shell to show a page. Don't let the service that runs the application start other programs. On Linux, an AppArmor or SELinux profile can enforce this, or the systemd settings NoExecPaths and ExecPaths. In containers, use an image without a shell. First replace code that calls command line tools with a library. Raise an alert on every attempt, because it's either a bug or an attack."
+removes = "The usual next step after a flaw in a web application: running commands and tools on the server."
+remains = "Everything the application's own process can do. Code that runs inside it, such as a PHP web shell, can still read its files, use its database account and open network connections."
+routes_around = [
+  "Programs that stay allowed, such as an image converter that can start others",
+  "Scheduled jobs and queue workers that run the same code under other rules",
+  "Files that the application can write and another service runs",
+  "PHP's disable_functions setting as the only protection. The PHP manual warns that it can be circumvented",
+]
+verify = [
+  "From inside the application's service, with its restrictions active, try to start sh, curl and python. Each should fail.",
+  "List the programs each web server starts over a few weeks, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Applications that call tools for images, PDFs or email stop working until they use a library or a separate service."
+owner = "Application owners"
+leverage = ["removes-class"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "lateral movement", "data theft"]
+link = "layers/execution/README.md"
+case = { text = "Renzon Cruz let the ARTEX framework attack a fictional payments company and published the logs. On the Linux systems, a shell had directly started 841 of the 857 network tools that ran.", source = "Ismael Valenzuela, Think Red. Act Blue., December 2026", url = "https://www.thinkredactblue.com/blog/defending-against-agentic-offensive-frameworks", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Restrict

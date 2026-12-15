@@ -112,6 +112,66 @@ scenarios = ["initial access", "privilege escalation", "persistence"]
 link = "layers/management/README.md"
 case = { text = "The victim of an autonomous attack described how the agent found Cloudflare API keys in its configuration system, which had no second factor. The keys were so old that they predated fine-grained permissions, so they opened everything.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
 
+[[measure]]
+id = "no-tenant-takeover-through-apps"
+title = "Remove app permissions that can take over the tenant"
+layer = "management"
+strategy = "eliminate"
+also = [["trust", "restrict"]]
+summary = "Some permissions let an application make itself an administrator. In Microsoft Graph they include RoleManagement.ReadWrite.Directory and AppRoleAssignment.ReadWrite.All. Application.ReadWrite.All lets it act as other applications. Remove these permissions from every application, and remove administrator roles and roles at the tenant root as well. Give the application a narrower permission, or a role on a single resource group. Then take ordinary accounts off the owner list of the privileged applications that are left."
+removes = "The path from one stolen application secret to control of the whole tenant. Applications sign in without a user and without MFA, so the secret alone is enough."
+remains = "What the application may still do with its narrower rights, such as reading certain mailboxes or files. Tokens issued before the change also keep working until they expire, usually after about an hour."
+routes_around = [
+  "Applications that keep such a permission because a product requires it",
+  "Owners of a privileged application, who can act with its rights",
+  "Permissions to change group members, where a group holds rights on subscriptions",
+  "Managed identities and automation accounts with the same roles",
+  "New grants that an administrator approves later",
+]
+verify = [
+  "Count the applications with one of these permissions, an administrator role or a role at the tenant root, before and after.",
+  "With a test application's secret, try to give the application another permission and an administrator role. Both should be refused.",
+  "Count the privileged applications owned by ordinary accounts, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Vendor products and automation that were set up with broad rights stop working until they get narrower ones. Ask each application's owner before you remove a permission."
+owner = "Identity team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["supplier-account", "compromised-developer-account", "build-runner"]
+scenarios = ["privilege escalation", "persistence", "supply chain", "data theft"]
+link = "layers/management/README.md"
+case = { text = "In the attack Microsoft disclosed in January 2024, the group Midnight Blizzard took over an old test application that still had elevated access to Microsoft's corporate environment. Through it, the group gave applications of its own full access to Exchange Online mailboxes.", source = "Microsoft Threat Intelligence, January 2024", url = "https://www.microsoft.com/en-us/security/blog/2024/01/25/midnight-blizzard-guidance-for-responders-on-nation-state-attack/", confirm = false }
+
+[[measure]]
+id = "no-cloud-commands-on-own-servers"
+title = "Switch off remote commands on servers connected to the cloud"
+layer = "management"
+strategy = "eliminate"
+also = [["execution", "eliminate"]]
+summary = "Agents such as Azure Arc connect your own servers to a cloud account. Whoever controls that account can run scripts on the servers with full rights. Uninstall the agent where nobody uses it. Where you keep it, block remote access, machine configuration and unneeded extensions in the agent's settings on the server itself. With Azure Arc, not even a Global Administrator can override those settings from the cloud. Start with domain controllers, or don't connect them at all."
+removes = "The path from a stolen cloud administrator account to commands on your own servers, domain controllers included."
+remains = "The extensions you still allow, such as monitoring, and the information the agent reports to the cloud. Local administrators can change the agent's settings."
+routes_around = [
+  "Servers connected later without the local settings",
+  "Allowed extensions that can run scripts",
+  "Other agents with a cloud console on the same server, such as device management, EDR or backup",
+  "Deployment tools and group policy, which can change the agent's settings on many servers",
+]
+verify = [
+  "With a cloud test account that has owner rights, try to add a script extension to a connected server and to open a remote session. Both should fail.",
+  "Count the connected servers, and those without the local restrictions, before and after.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Updates, inventory or configuration that ran through the agent stop where you block them."
+owner = "Server team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["compromised-employee-account", "compromised-developer-account", "supplier-account"]
+scenarios = ["lateral movement", "ransomware", "privilege escalation"]
+link = "layers/management/README.md"
+case = { text = "Microsoft's incident response team reports that attackers manipulate Azure Arc to move from the cloud to on-premises systems and control them.", source = "Microsoft Detection and Response Team (DART), December 2026", url = "https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026", confirm = false }
+
 # --- Restrict ----------------------------------------------------------------
 
 [[measure]]
@@ -120,7 +180,7 @@ title = "Scope management roles to the systems they manage"
 layer = "management"
 strategy = "restrict"
 details_idea = true
-summary = "Give each management role only the systems it needs, not the whole fleet or tenant. Use the scoping features of each tool, such as administrative units in Entra ID, scope tags in Intune, folder permissions in vCenter, resource group roles instead of subscription-wide roles in Azure, and separate accounts or projects per team in AWS and Google Cloud."
+summary = "Give each management role only the systems it needs, not the whole fleet or tenant. Use the scoping features of each tool, such as administrative units in Entra ID, scope tags in Intune, folder permissions in vCenter, resource group roles instead of subscription-wide roles in Azure, and separate accounts or projects per team in AWS and Google Cloud. Start at the top: few people should hold a role at the Azure tenant root or on the billing account, because it reaches every subscription below."
 removes = "Fleet-wide reach of a single administrator account. A stolen workstation admin account no longer reaches servers, and one team's cloud role no longer reaches other teams' resources."
 remains = "Global roles for the few people who need them, and everything inside each scope."
 routes_around = [
@@ -130,7 +190,7 @@ routes_around = [
   "Nested groups that still grant the old broad roles",
 ]
 verify = [
-  "Count assignments of tenant-wide, subscription-wide and vCenter root roles, for people and service accounts, before and after.",
+  "Count assignments of tenant root, billing, tenant-wide, subscription-wide and vCenter root roles, for people and service accounts, before and after.",
   "With a scoped test account, try to change a system outside its scope.",
 ]
 effort = "medium"
@@ -195,6 +255,62 @@ leverage = []
 starting_points = ["compromised-employee-account", "supplier-account"]
 scenarios = ["ransomware", "lateral movement"]
 link = "layers/management/README.md"
+
+[[measure]]
+id = "cloud-management-for-few"
+title = "Keep cloud management tools for the people who need them"
+layer = "management"
+strategy = "restrict"
+also = [["identity", "restrict"]]
+summary = "Most employees never manage cloud resources. Block their sign-in to the cloud's management interface, portal and command line, and exempt a small group. In Entra ID this is a conditional access policy for the target Windows Azure Service Management API. You can block Graph Explorer and the Microsoft Graph command line tools in the same way, but that only slows an attacker down."
+removes = "The Azure portal, command line and management interface for ordinary accounts. A stolen everyday account can't use them to look for resources it was given rights to by mistake."
+remains = "The administrators and developers in the exempt group. Microsoft Graph itself can't be blocked this way, so a stolen account still reads there what its user may read."
+routes_around = [
+  "Other applications that can call Microsoft Graph in the user's name",
+  "Service principals and managed identities, which sign in without a user",
+  "An exempt group that keeps growing because nobody leaves it",
+]
+verify = [
+  "With an ordinary test account, sign in to the portal and the command line. Both should be refused.",
+  "Count the accounts in the exempt group, before and after.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Other services depend on the same interface, among them the Microsoft 365 admin center and Azure SQL Database. Run the policy in report-only mode first."
+owner = "Identity team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement", "data theft"]
+link = "layers/management/README.md"
+case = { text = "To contain an attack, Microsoft's incident response team blocks Azure Resource Manager, Graph Explorer and the Microsoft Graph command line tools, because attackers rely on Microsoft Graph. It points out that there is no official public guidance for this step and that legitimate use suffers.", source = "Microsoft Detection and Response Team (DART), December 2026", url = "https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026", confirm = false }
+
+[[measure]]
+id = "only-used-cloud-services"
+title = "Allow only the cloud services and regions you use"
+layer = "management"
+strategy = "restrict"
+summary = "Set a policy at the top of the cloud organization that refuses every service and region you don't use. AWS has service control policies, Azure has built-in policies for allowed resource types and allowed locations, and Google Cloud has the constraint Restrict Resource Service Usage. New accounts, subscriptions and projects inherit the limits."
+removes = "Unused services and regions as a place to hide or to open another way in. An attacker with full rights in one subscription can't set up a remote access service you never use."
+remains = "Every service and region you allow. Azure checks resources mainly when they are created or changed, so unwanted ones that already exist need a clean-up."
+routes_around = [
+  "Administrators at the top of the organization, who can change the policy",
+  "The management account of an AWS organization, which service control policies don't affect",
+  "Allowed services that can do the same job, such as a virtual machine used as a gateway",
+  "Cloud accounts outside the organization",
+]
+verify = [
+  "With an administrator test account in one subscription or account, try to create a resource of a blocked type and one in a blocked region. Both should be refused.",
+  "Compare the allowed services with those on the cloud bill.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Teams need a quick way to request a new service. Some global services break when the region rule is too strict, so test the policy on one account first."
+owner = "Platform team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-developer-account", "build-runner", "supplier-account"]
+scenarios = ["persistence", "lateral movement", "data theft"]
+link = "layers/management/README.md"
+case = { text = "Microsoft's incident response team saw attackers take over Azure Bastion services, or set up their own, to control systems in their victims' environments.", source = "Microsoft Detection and Response Team (DART), December 2026", url = "https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026", confirm = false }
 
 # --- Isolate -----------------------------------------------------------------
 
@@ -262,7 +378,7 @@ id = "separate-tier0-management"
 title = "Manage domain controllers with separate tools"
 layer = "management"
 strategy = "isolate"
-summary = "Don't let the software distribution, RMM or configuration management that runs workstations and member servers also manage domain controllers and other tier 0 systems. Use a separate instance for them, or no such tool."
+summary = "Don't let the software distribution, RMM or configuration management that runs workstations and member servers also manage domain controllers and other tier 0 systems. Use a separate instance for them, or no such tool. Give domain controllers, certificate servers and sync servers that run in the cloud their own subscription, or at least their own resource group, with their own administrators."
 removes = "The path from the workstation or server management console, and everyone who administers it, to the domain controllers."
 remains = "Other tools that still reach the domain controllers, such as EDR, backup and monitoring. The separate instance belongs to tier 0 itself."
 routes_around = [
@@ -270,10 +386,12 @@ routes_around = [
   "Backup agents on domain controllers, managed from a domain-joined backup server",
   "Hypervisor administrators who can read the disks of virtual domain controllers",
   "Group policy, which reaches domain controllers on its own path",
+  "Roles at the cloud's top level, which every subscription inherits",
 ]
 verify = [
   "List every agent installed on the domain controllers and the console that controls it, before and after.",
   "From the workstation management console, try to target a domain controller.",
+  "List who can administer the cloud subscriptions that hold domain controllers, inherited roles included.",
 ]
 effort = "medium"
 time_to_effect = "months"

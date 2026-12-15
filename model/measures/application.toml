@@ -231,6 +231,35 @@ scenarios = ["initial access", "privilege escalation", "data theft"]
 link = "layers/application/README.md"
 case = { text = "At a US bus company, an agent entered the address of the AWS metadata service as an attachment in the bulk email feature of the CRM. The server fetched the credentials of its cloud role and emailed them to the agent.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
 
+[[measure]]
+id = "approved-organizations-in-chat"
+title = "Let only approved organizations contact staff by chat"
+layer = "application"
+strategy = "restrict"
+also = [["trust", "restrict"]]
+summary = "By default, Microsoft Teams lets people from any other organization contact your staff. Allow only the domains of partners you work with, and block Teams accounts that no organization manages. Set similar limits in other chat tools."
+removes = "Chat messages from unknown outsiders, such as an attacker who poses as your help desk from a tenant of their own."
+remains = "The partners on the list, whose accounts can be taken over too, and every other way to reach your staff."
+routes_around = [
+  "Phone and email, which the same attacker can use instead",
+  "A compromised account at an approved partner",
+  "Guest accounts and shared channels, which have their own settings",
+  "Exceptions for departments that talk to many outsiders",
+]
+verify = [
+  "From a test tenant that isn't on the list, try to send an employee a chat message. It should fail.",
+  "Compare the allowed domains with the partners you work with today.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "New partners can't start a chat until someone adds their domain. Sales, recruiting and support may need another channel."
+owner = "Collaboration platform team"
+leverage = ["removes-class", "one-for-many", "quick-effect"]
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access"]
+link = "layers/application/README.md"
+case = { text = "In August 2023, Microsoft reported that the group Midnight Blizzard posed as technical support in Teams chats. It wrote from small companies' tenants that it had taken over and renamed. Targets were asked to enter a code in their authenticator app, which let the group sign in as them.", source = "Microsoft Threat Intelligence, August 2023", url = "https://www.microsoft.com/en-us/security/blog/2023/08/02/midnight-blizzard-conducts-targeted-social-engineering-over-microsoft-teams/", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Isolate
 # ---------------------------------------------------------------------------

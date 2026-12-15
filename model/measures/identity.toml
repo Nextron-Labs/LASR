@@ -39,7 +39,7 @@ id = "block-legacy-authentication"
 title = "Block legacy authentication"
 layer = "identity"
 strategy = "eliminate"
-summary = "Turn off sign-in protocols that accept a password alone: SMTP AUTH with basic authentication, which a tenant admin can still switch back on, app passwords, and basic authentication on on-premises mail servers and other services. Block what remains with a conditional access policy for legacy clients. In Exchange Online, basic authentication for IMAP, POP, EWS and ActiveSync is already gone."
+summary = "Turn off sign-in protocols that accept a password alone: SMTP AUTH with basic authentication, which a tenant admin can still switch back on, app passwords, and basic authentication on on-premises mail servers and other services. On Azure App Service, switch it off for FTP and for code deployment. Block what remains with a conditional access policy for legacy clients. In Exchange Online, basic authentication for IMAP, POP, EWS and ActiveSync is already gone."
 removes = "Sign-ins that skip MFA because the protocol can't ask for it. A sprayed or leaked password no longer opens a mailbox through an old protocol."
 remains = "Modern sign-ins with their own weaknesses, such as phishable MFA methods and stolen session tokens. On-premises mail servers and appliances that accept basic authentication need a change of their own."
 routes_around = [
@@ -55,7 +55,7 @@ verify = [
 ]
 effort = "low"
 time_to_effect = "weeks"
-side_effects = "Old mail clients, devices and scripts stop working. Move devices that send mail to a relay or to a method that supports OAuth first."
+side_effects = "Old mail clients, devices and scripts stop working. Move devices that send mail to a relay or to a method that supports OAuth first. Deployments over FTP or local Git need another method."
 owner = "Identity team"
 leverage = ["removes-class", "one-for-many"]
 starting_points = ["anonymous-internet-user"]
@@ -210,7 +210,7 @@ id = "protect-mfa-registration-and-recovery"
 title = "Protect MFA registration and account recovery"
 layer = "identity"
 strategy = "restrict"
-summary = "Allow new sign-in methods to be registered only from a managed device or a known location, or with a one-time pass handed over in person. Helpdesk resets of passwords and MFA need a verified identity check, and the helpdesk can't reset admin accounts."
+summary = "Allow new sign-in methods to be registered only from a managed device or a known location, or with a one-time pass handed over in person. Helpdesk resets of passwords and MFA need a verified identity check, and the helpdesk can't reset admin accounts. Switch off self-service password reset for administrators, which Entra ID turns on by default."
 removes = "Two common ways around strong sign-in: an attacker with a stolen password registers their own MFA method, or calls the helpdesk and asks for a reset."
 remains = "The registration and recovery paths that are left, and the people who run them. The identity check at the helpdesk becomes a target for social engineering."
 routes_around = [
@@ -222,6 +222,7 @@ routes_around = [
 verify = [
   "With a test account's password, try to add a new MFA method from an unmanaged device.",
   "With management approval, call the helpdesk and ask for an MFA reset for a test account.",
+  "With a test administrator account, try the self-service password reset. It should be refused.",
   "Count accounts without a registered MFA method, before and after.",
 ]
 effort = "medium"
@@ -346,6 +347,35 @@ scenarios = ["privilege escalation", "lateral movement", "data theft"]
 link = "layers/identity/README.md"
 case = { text = "At a US bus company, the role of a Kubernetes node could read AWS Secrets Manager. Among the 30 or more secrets was a long-lived key that could assume a role with all permissions. It gave an agent access to ten production databases.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
 
+[[measure]]
+id = "app-sign-in-from-known-addresses"
+title = "Let your own applications sign in only from known addresses"
+layer = "identity"
+strategy = "restrict"
+also = [["trust", "restrict"]]
+summary = "An application that signs in to your tenant with a secret or certificate usually does so from a few fixed addresses. Refuse its sign-ins from anywhere else. In Entra ID this is a conditional access policy for workload identities. It covers applications registered in your own tenant and needs an extra license."
+removes = "The use of a stolen application secret from the attacker's own systems."
+remains = "Managed identities and applications from other tenants, which the Entra policy doesn't cover. An attacker on the application's own server signs in from an allowed address."
+routes_around = [
+  "Applications without a policy. Entra ID doesn't enforce one that was assigned through a group",
+  "Wide address ranges, such as those of a whole cloud region",
+  "Any other system behind the same address, such as an office or a proxy",
+  "Applications on platforms without fixed addresses that were given an exception",
+]
+verify = [
+  "With a test application's secret, request a token from an address that isn't on the list. It should be refused.",
+  "Count the applications that use a secret or certificate and have no address limit, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "An application stops working when it moves to another address. Use report-only mode first to see which addresses are in use."
+owner = "Identity team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-developer-account", "supplier-account"]
+scenarios = ["initial access", "persistence", "data theft"]
+link = "layers/identity/README.md"
+case = { text = "Microsoft's incident response team reports that the attackers in all of its engagements of this kind went after applications that came from vendors or that the customers had built themselves. It uses conditional access for these applications and recommends certificates or federated credentials instead of secrets.", source = "Microsoft Detection and Response Team (DART), December 2026", url = "https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Isolate
 # ---------------------------------------------------------------------------
@@ -356,8 +386,8 @@ title = "Separate admin accounts for privileged work"
 layer = "identity"
 strategy = "isolate"
 details_idea = true
-summary = "Give administrators a second account for privileged work, without a mailbox and without web browsing. Keep cloud admin roles on cloud-only accounts that aren't synced from Active Directory, and use admin accounts only from dedicated admin devices."
-removes = "The path from a phishing email or a malicious website straight into an admin session. A compromised everyday account no longer carries admin rights, and a compromised on-premises directory no longer controls the cloud admin accounts."
+summary = "Give administrators a second account for privileged work, without a mailbox and without web browsing. Use admin accounts only from dedicated admin devices."
+removes = "The path from a phishing email or a malicious website straight into an admin session. A compromised everyday account no longer carries admin rights."
 remains = "The admin accounts and the devices they are used on. The benefit depends on keeping them apart in daily work."
 routes_around = [
   "Admin rights left on the everyday account after the split",
@@ -491,6 +521,35 @@ starting_points = ["anonymous-internet-user"]
 scenarios = ["persistence", "privilege escalation"]
 link = "layers/identity/README.md"
 case = { text = "A US parking operator removed an agent's web shells, reset the administrator password, fixed the SQL injection and changed the database password. The JWT signing secret the agent had already stolen stayed the same, so it regained administrator access and installed new web shells.", source = "Gambit Security, December 2026", url = "https://gambit.security/blog-posts/ai-cyberattacks-autonomous-agents", confirm = false }
+
+[[measure]]
+id = "cloud-admins-out-of-domain"
+title = "Keep cloud administrators out of Active Directory"
+layer = "identity"
+strategy = "isolate"
+also = [["management", "isolate"]]
+summary = "Give every administrator of your cloud tenant an account that exists only in the cloud and isn't synced from Active Directory. Don't grant cloud admin roles to synced accounts, service accounts included. Protect the cloud accounts with phishing-resistant sign-in."
+removes = "The path from a compromised domain to control of the cloud tenant. A domain administrator can reset the password of synced accounts, but none of them is a cloud administrator anymore."
+remains = "The cloud admin accounts, their recovery and the devices they are used on. The sync and federation servers stay critical, because whoever controls them can still sign in as ordinary synced users."
+routes_around = [
+  "Synced accounts with an admin role that nobody has on a list, such as old service accounts",
+  "The sync service's own account, if it has more rights in the tenant than it needs",
+  "Cloud admin accounts used on domain-joined workstations, where a domain administrator can take over the session",
+  "Passwords of cloud admin accounts stored on file shares in the domain",
+]
+verify = [
+  "List all accounts that hold a cloud admin role or can activate one, and count those synced from Active Directory. The count should reach zero.",
+  "Reset an administrator's domain password and sign in to the cloud with it. The account should have no admin role there.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Administrators get one more account. Scripts that run under a synced account need a managed identity or another replacement first."
+owner = "Identity team"
+leverage = ["removes-class", "holds-under-pressure"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement", "ransomware"]
+link = "layers/identity/README.md"
+case = { text = "In August 2025, Microsoft described how the group Storm-0501 took over a victim's cloud tenant. It found a synced account with the Global Administrator role and without MFA, and reset its password on premises. The sync carried the new password to the cloud, where the group signed in and registered its own MFA method.", source = "Microsoft Threat Intelligence, August 2025", url = "https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Choke Points
@@ -671,6 +730,7 @@ leverage = []
 starting_points = []
 scenarios = ["persistence", "data theft"]
 link = "layers/identity/README.md"
+case = { text = "Microsoft's incident response team points out that an application's token usually works for 60 minutes, even after the application's secret is changed and its registration is deactivated. It therefore keeps a compromised application offline for 90 minutes.", source = "Microsoft Detection and Response Team (DART), December 2026", url = "https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026", confirm = false }
 
 [[measure]]
 id = "device-bound-sessions"

@@ -426,15 +426,15 @@ link = "layers/knowledge/README.md#limit-time"
 
 [[measure]]
 id = "expire-share-links"
-title = "Let share links expire"
+title = "Turn off links that anyone can open, and let the others expire"
 layer = "knowledge"
 strategy = "limit-time"
 also = [["data", "limit-time"]]
-summary = "Set a maximum lifetime for links that anyone can open and for links shared with external people, or turn anonymous links off. Many document platforms offer this as an administrator setting."
-removes = "Old links that still open documents years later for whoever finds them, in forwarded email, old chats or pages where they were posted."
+summary = "Turn off links that anyone can open without signing in, and set a maximum lifetime for links shared with external people. Many document platforms offer both as administrator settings. Where you can't do without open links, give them a short lifetime."
+removes = "Links that open documents for whoever finds them, even years later, in forwarded email, old chats or pages where they were posted. An attacker with a stolen account can't create one to keep access to the files either."
 remains = "Links within their lifetime, and files downloaded through them before they expired."
 routes_around = [
-  "Links created before the policy, if the platform doesn't apply new limits to them",
+  "Links created before the policy, if the platform keeps them working",
   "Sharing tools outside the policy, such as file transfer services and personal cloud drives",
   "Users who create a new link when the old one expires",
 ]
@@ -444,7 +444,7 @@ verify = [
 ]
 effort = "low"
 time_to_effect = "days"
-side_effects = "Partners who bookmarked a link lose it and ask for a new one."
+side_effects = "Partners who bookmarked a link lose it and ask for a new one. External people have to sign in or confirm their email address."
 owner = "Collaboration platform team"
 leverage = ["one-for-many"]
 starting_points = ["anonymous-internet-user", "supplier-account"]
