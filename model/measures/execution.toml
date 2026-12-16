@@ -320,6 +320,36 @@ starting_points = ["anonymous-internet-user", "supplier-account"]
 scenarios = ["supply chain", "data theft"]
 link = "layers/execution/README.md"
 
+[[measure]]
+id = "sandbox-workloads"
+title = "Run workloads in a sandbox"
+layer = "execution"
+strategy = "isolate"
+details_idea = true
+summary = "Run workloads in containers or virtual machines with minimal privileges and only the data, credentials and network access they need. Isolate services exposed to the internet, jobs that process untrusted files and browsers that open risky sites."
+removes = "An attacker who gains code execution in a workload no longer has direct access to the host's files, credentials or other workloads through the host environment."
+remains = "An attacker can still use the workload's data, credentials and permitted network connections. Isolation depends on the sandbox configuration and the security of the shared kernel or hypervisor."
+routes_around = [
+  "Workloads exempted because they are said to need performance or direct hardware access",
+  "Sandboxed workloads that still mount the container socket, cloud credentials or shared folders",
+  "Management interfaces and sidecars that run outside the sandbox with broad rights",
+  "Internal services that trust requests from the sandbox or accept the workload's credentials",
+  "Kernel and hypervisor flaws that let code leave the sandbox",
+]
+verify = [
+  "Trace a request from an anonymous internet user to the workload that handles it. Check that the code runs inside the intended sandbox.",
+  "From inside a test workload, compare access before and after isolation. Try to read a host-only file, reach an unrelated workload and obtain credentials the job does not need. All should be refused after isolation.",
+  "Count the workloads that run outside a sandbox, before and after.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "Some workloads run slower, or lose access they quietly relied on. Expect a round of fixes in the first workloads that move."
+owner = "Platform team"
+leverage = []
+starting_points = ["anonymous-internet-user"]
+scenarios = ["initial access", "lateral movement"]
+link = "layers/execution/README.md"
+
 # ---------------------------------------------------------------------------
 # Choke Points
 # ---------------------------------------------------------------------------
