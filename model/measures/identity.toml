@@ -376,6 +376,37 @@ scenarios = ["initial access", "persistence", "data theft"]
 link = "layers/identity/README.md"
 case = { text = "Microsoft's incident response team reports that the attackers in all of its engagements of this kind went after applications that came from vendors or that the customers had built themselves. It uses conditional access for these applications and recommends certificates or federated credentials instead of secrets.", source = "Microsoft Detection and Response Team (DART), December 2026", url = "https://techcommunity.microsoft.com/blog/microsoft-defender-experts/containment-and-recovery-operation-guidance-in-the-fight-against-agentic-intrusi/4582026", confirm = false }
 
+[[measure]]
+id = "scope-permissions"
+title = "Grant each role only the permissions it needs"
+layer = "identity"
+strategy = "restrict"
+details_idea = true
+summary = "Give each role only the actions and resources its users or applications need. Use conditional access to limit sign-ins by device state and location."
+removes = "An attacker who takes over an account can no longer use the excess permissions removed from its roles. Sign-ins that fail the device or location checks are refused."
+remains = "An attacker can still use the permissions the account needs, any direct grants and any other roles it holds. An existing session on an allowed device may still work."
+routes_around = [
+  "Direct assignments and group memberships that nobody reviews, because the review only looks at roles",
+  "Break-glass and legacy accounts with standing administrator rights",
+  "Permissions an application keeps in its own database, outside the identity provider",
+  "Roles that can change their own permissions, assume a broader role or assign one to themselves",
+  "Stolen session tokens, which skip the sign-in the policy checks",
+]
+verify = [
+  "Count the roles that allow wildcard actions or all resources of a kind, before and after.",
+  "For a sample of roles, compare granted permissions with recorded use and the requirements of infrequent jobs.",
+  "With an employee or developer test account, repeat an action that worked before the change and should now be refused. Check that required actions still work.",
+  "Try signing in to a covered application from an allowed device and location, then from a device or location the policy excludes.",
+]
+effort = "high"
+time_to_effect = "months"
+side_effects = "A permission that a rare job needs can be missing when the job runs. Narrow in stages, and watch the refusal logs before removing more."
+owner = "Identity team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account", "compromised-developer-account"]
+scenarios = ["privilege escalation", "lateral movement", "data theft"]
+link = "layers/identity/README.md"
+
 # ---------------------------------------------------------------------------
 # Isolate
 # ---------------------------------------------------------------------------
