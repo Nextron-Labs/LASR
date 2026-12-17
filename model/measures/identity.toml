@@ -174,6 +174,34 @@ scenarios = ["initial access", "ransomware"]
 link = "layers/identity/README.md"
 case = { text = "In February 2024, criminals used compromised credentials to sign in to a Citrix remote access portal of Change Healthcare that had no multi-factor authentication. They moved laterally, stole data and deployed ransomware nine days later.", source = "Testimony of UnitedHealth Group's CEO, US House Committee on Energy and Commerce, May 2024", url = "https://docs.house.gov/meetings/IF/IF02/20240501/117242/HHRG-118-IF02-Wstate-WittyS-20240501-U5.pdf", confirm = false }
 
+[[measure]]
+id = "service-accounts-out-of-cloud-sync"
+title = "Keep service accounts out of the cloud sync"
+layer = "identity"
+strategy = "eliminate"
+summary = "Exclude on-premises service accounts from the synchronization between Active Directory and your cloud directory, for example with a filter on an organizational unit or an attribute. Better still, sync only the people and groups that need the cloud. Where a script or application needs cloud access, give it a managed identity instead."
+removes = "The cloud copies of on-premises service accounts. A service account password that is guessed, cracked or reset in the domain no longer opens an account in the cloud. These accounts often have no MFA, because nobody is there to confirm a sign-in."
+remains = "The service accounts in Active Directory with all their rights there. The sync server and the synced accounts of people. Application identities in the cloud, which need limits of their own."
+routes_around = [
+  "Service accounts outside the filtered organizational units, or created later without the attribute the filter checks",
+  "Personal accounts that also run services or scripts, and stay synced",
+  "Anyone who can change the sync rules or move accounts in Active Directory, and so bring an account back into the sync",
+  "Cloud accounts with a password that someone creates as a replacement",
+]
+verify = [
+  "Compare the synced accounts in the cloud directory with the service accounts in Active Directory, such as those with a service principal name or a password that never expires. Count the matches, before and after.",
+  "Try to sign in to the cloud with the name and password of a test service account from the domain. The account shouldn't exist there.",
+]
+effort = "low"
+time_to_effect = "weeks"
+side_effects = "Accounts that drop out of the sync are deleted in the cloud directory, and whatever signs in there with them stops working, such as a script or an application that sends mail. Check the sign-in logs first, and remove the accounts in small groups."
+owner = "Identity team"
+leverage = ["removes-class", "quick-effect"]
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "lateral movement", "privilege escalation"]
+link = "layers/identity/README.md"
+case = { text = "In the cloud takeover by Storm-0501 that Microsoft described in August 2025, the synced account with the Global Administrator role didn't belong to a person. It had no MFA method. The group reset its password on premises, the sync carried the new password to the cloud, and the group registered its own MFA method.", source = "Microsoft Threat Intelligence, August 2025", url = "https://www.microsoft.com/en-us/security/blog/2025/08/27/storm-0501s-evolving-techniques-lead-to-cloud-based-ransomware/", confirm = false }
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------
@@ -698,6 +726,35 @@ leverage = []
 starting_points = ["compromised-employee-account"]
 scenarios = ["lateral movement", "privilege escalation", "ransomware"]
 link = "layers/identity/README.md"
+
+[[measure]]
+id = "aes-only-kerberos"
+title = "Allow only AES for Kerberos"
+layer = "identity"
+strategy = "substitute"
+summary = "Replace the old RC4 and DES ciphers in Kerberos with AES. Since the Windows updates of 2026, domain controllers use AES by default for accounts without a setting of their own. Find what still allows the old ciphers: accounts and domain controllers with RC4 set explicitly, keytabs that only hold RC4 keys, and old accounts without AES keys, which get them with a new password. Then allow only AES by policy."
+removes = "Service tickets encrypted with RC4, which are much faster to crack offline than AES tickets, and the use of a stolen NT hash as a Kerberos key."
+remains = "Kerberos and its tickets. An AES ticket can still be cracked if the service account's password is weak, and stolen tickets and AES keys still work. Long passwords or managed service accounts close the first gap."
+routes_around = [
+  "Accounts that keep RC4 as an exception for one old application",
+  "A domain-wide setting that brings RC4 back for every account without its own setting",
+  "Trusts and systems other than Windows that are still set to RC4",
+  "NTLM, where a stolen NT hash still works",
+]
+verify = [
+  "On all domain controllers, count the Kerberos ticket events (4768 and 4769) with encryption type 0x17, which is RC4, before and after.",
+  "List the accounts whose msDS-SupportedEncryptionTypes still allows RC4, and the accounts without AES keys.",
+  "In a lab, request an RC4 service ticket as an ordinary user. The domain controller should refuse.",
+]
+effort = "medium"
+time_to_effect = "months"
+side_effects = "Old devices and applications that only speak RC4 can no longer sign in with Kerberos, and neither can systems whose keytab holds only RC4 keys. Audit first, and create new keytabs before you enforce the policy."
+owner = "Identity team"
+leverage = ["one-for-many"]
+starting_points = ["compromised-employee-account"]
+scenarios = ["privilege escalation", "lateral movement", "ransomware"]
+link = "layers/identity/README.md"
+case = { text = "In the 2024 ransomware attack on the hospital operator Ascension, the attackers started from a contractor's infected laptop and used Kerberoasting to reach privileged accounts in Active Directory, according to a letter by US Senator Ron Wyden. The letter links this technique to RC4. The report doesn't say whether RC4 was used in this attack.", source = "CyberScoop, September 2025", url = "https://cyberscoop.com/ron-wyden-ftc-microsoft-default-security-flaws-rc4-kerberoasting-ascension-ransomware/", confirm = false }
 
 # ---------------------------------------------------------------------------
 # Limit Time

@@ -111,6 +111,33 @@ scenarios = ["privilege escalation", "lateral movement"]
 link = "layers/os/README.md"
 case = { text = "In a 2026 attack on an online retailer, an agent got code execution through a file upload. The account it landed on could run Python through sudo without a password, which made it root. An NFS export with no_root_squash then gave it the database credentials of the company's blog.", source = "Gambit Security, September 2026", url = "https://gambit.security/blog-posts/autonomous-ai-agents-online-retailers-25-a-company", confirm = false }
 
+[[measure]]
+id = "no-writable-service-files"
+title = "Remove write access to files that Windows services and tasks run"
+layer = "os"
+strategy = "eliminate"
+summary = "On Windows clients and servers, find services and scheduled tasks that run with higher rights and start a program or script that ordinary users can change. Look first outside the Windows and Program Files folders, for example in a Tools or Scripts folder directly on a drive, where the default permissions are often too broad. Correct the permissions on the files and their folders, or move the files to a protected folder."
+removes = "Ways from an ordinary user to SYSTEM or to a service account that need no flaw in Windows: change the program or script, and wait until the service or task runs it."
+remains = "Flaws in Windows, in drivers and in the services themselves. Programs and scripts that administrators start by hand from folders others can write to."
+routes_around = [
+  "Installers and updates that bring the old permissions back",
+  "A protected program that loads a DLL, a script or a configuration file from a folder others can write to",
+  "Rights to change the service, its registry key or the task itself instead of the file",
+  "Service paths with spaces and without quotation marks, which can start a different program",
+]
+verify = [
+  "As an ordinary user, check every file that services and scheduled tasks run with higher rights, and the folders they are in. Count those you can change, before and after.",
+  "As an ordinary user, try to replace the program of a corrected service. It should fail.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Programs that write logs, settings or updates into their own folder can stop working until that data moves elsewhere or gets a narrow permission of its own."
+owner = "Server team"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["privilege escalation", "persistence", "ransomware"]
+link = "layers/os/README.md"
+
 # ---------------------------------------------------------------------------
 # Restrict
 # ---------------------------------------------------------------------------
