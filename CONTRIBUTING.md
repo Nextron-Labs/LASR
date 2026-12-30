@@ -6,7 +6,7 @@ LASR is a working draft, and practical experience improves it most: a measure th
 
 [Open an issue](https://github.com/Nextron-Labs/LASR/issues/new/choose) and pick a form:
 
-- **Measure:** one is wrong, outdated, missing or wrongly marked as high leverage. The button "Suggest a change" on the [interactive map](https://nextron-labs.github.io/LASR/) opens this form for the measure you're looking at.
+- **Measure:** one is wrong, outdated, missing or wrongly marked as high leverage. The button "Suggest a change" on the [interactive map](https://labs.nextron-systems.com/LASR/) opens this form for the measure you're looking at.
 - **Model or workshop:** layers, strategies, the poster, the template, or how a workshop went.
 
 **Don't post confidential details.** Issues are public. Leave out names of customers, systems and people, and describe an incident only if it is public or you are allowed to share it.

@@ -36,7 +36,7 @@ import build_site  # noqa: E402
 ROOT = build.ROOT
 OUT = ROOT / "workshop" / "lasr-workshop-template.xlsx"
 REPO_URL = f"https://{build.META['repo']}"
-SITE_URL = "https://nextron-labs.github.io/LASR/"
+SITE_URL = "https://labs.nextron-systems.com/LASR/"
 
 FONT = "Arial"
 TEXT = "1F2329"

@@ -6,7 +6,7 @@ LASR (say "laser") helps teams map their own environment and find changes that r
 
 LASR is a map, not a standard. It gives teams questions for developing their own measures. It doesn't assign a hardening level and doesn't expect an entry in every field.
 
-**Interactive map:** [nextron-labs.github.io/LASR](https://nextron-labs.github.io/LASR/)
+**Interactive map:** [labs.nextron-systems.com/LASR](https://labs.nextron-systems.com/LASR/)
 
 **Slides:** [view the LASR deck in Figma](https://www.figma.com/deck/w2ZaH8APvreCnK2hjZc40K)
 
