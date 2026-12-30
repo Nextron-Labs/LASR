@@ -380,11 +380,11 @@ title = "Servers reach the internet only through an egress proxy"
 layer = "network"
 strategy = "choke-points"
 details_idea = true
-summary = "Block direct internet access for server networks at the firewall. Servers that need outside destinations, such as update sources or partner APIs, use a proxy that allows listed destinations and logs each connection."
+summary = "Block direct internet access for server networks at the firewall. Servers that need outside destinations, such as update sources or partner APIs, use a proxy that allows listed destinations and logs each connection. The proxy looks up outside names itself, so let the internal DNS resolvers answer these servers only for internal names."
 removes = "Direct outbound connections from servers. An exploit that needs the server to connect out for its next stage, as in the usual Log4Shell attack, fails at that step. So do reverse shells and uploads to arbitrary destinations."
 remains = "The listed destinations. Cloud storage and code hosting services on the list can still carry data out."
 routes_around = [
-  "DNS lookups through internal resolvers, which can carry data out",
+  "Servers that can still look up outside names, because DNS lookups through internal resolvers can carry data out",
   "Allowed destinations on large shared platforms that anyone can use, such as cloud storage",
   "Servers in cloud networks with their own internet gateway",
   "IPv6 routes that the egress rules don't cover",
