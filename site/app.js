@@ -7,16 +7,25 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
   // Browsers can block storage (strict privacy settings, files opened as data: URLs).
-  // The map then still works; only the shortlist and theme aren't kept.
+  // The map then still works; only the lists, the visited cells and the theme aren't kept.
   const store = {
-    get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
-    set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* not kept */ } },
+    blocked: false,
+    get(key) { try { return localStorage.getItem(key); } catch (e) { this.blocked = true; return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (e) { this.blocked = true; } },
+    getSet(key, known) {
+      try {
+        const list = JSON.parse(this.get(key) || "[]");
+        return new Set(Array.isArray(list) ? list.filter(known) : []);
+      } catch (e) { return new Set(); }
+    },
   };
 
   const layers = Object.fromEntries(D.layers.map((l, i) => [l.id, { ...l, order: i }]));
   const strategies = Object.fromEntries(D.strategies.map((s, i) => [s.id, { ...s, order: i }]));
   const criteria = Object.fromEntries(D.criteria.map((c) => [c.id, c]));
   const measures = Object.fromEntries(D.measures.map((m) => [m.id, m]));
+  // A cell is "layer/strategy", in map order: layer by layer, each from left to right.
+  const cells = D.layers.flatMap((l) => D.strategies.map((s) => `${l.id}/${s.id}`));
   const TIME_ORDER = { days: 0, weeks: 1, months: 2 };
   const EFFORT_ORDER = { low: 0, medium: 1, high: 2 };
 
@@ -26,7 +35,9 @@
     scenario: "",
     onlyHL: false,
     query: "",
-    shortlist: new Set(JSON.parse(store.get("lasr-shortlist") || "[]").filter((id) => measures[id])),
+    shortlist: store.getSet("lasr-shortlist", (id) => measures[id]),
+    later: store.getSet("lasr-revisit-later", (id) => measures[id] || cells.includes(id)), // cells and measures
+    visited: store.getSet("lasr-visited", (id) => cells.includes(id)),
   };
 
   // ---------- helpers ----------
@@ -56,9 +67,20 @@
 
   const rank = (m) => (m.high_leverage ? 0 : m.idea ? 2 : 1);
 
-  const saveShortlist = () => {
+  const cellName = (cell) => {
+    const [layer, strategy] = cell.split("/");
+    return `${layers[layer].name} × ${strategies[strategy].name}`;
+  };
+
+  // Keep the marks and show them everywhere outside the drawer.
+  const saveMarks = () => {
     store.set("lasr-shortlist", JSON.stringify([...state.shortlist]));
+    store.set("lasr-revisit-later", JSON.stringify([...state.later]));
+    store.set("lasr-visited", JSON.stringify([...state.visited]));
     $("#count").textContent = state.shortlist.size;
+    $("#later-count").textContent = state.later.size;
+    applyFilters();
+    renderPass();
   };
 
   // ---------- static parts ----------
@@ -125,32 +147,42 @@
             const elsewhere = m.layer !== l.id || m.strategy !== s.id;
             const label = esc(m.title) + (elsewhere ? ' <span aria-hidden="true">↗</span>' : "");
             const tip = elsewhere ? ` title="Main cell: ${esc(layers[m.layer].name)} × ${esc(strategies[m.strategy].name)}"` : "";
-            return `<button type="button" class="${cls}" data-open="${esc(m.id)}"${tip}><span class="mark" aria-hidden="true"></span><span>${label}${m.high_leverage ? '<span class="sr"> (high leverage)</span>' : ""}</span></button>`;
+            return `<button type="button" class="${cls}" data-open="${esc(m.id)}"${tip}><span class="mark" aria-hidden="true"></span><span>${label}${m.high_leverage ? '<span class="sr"> (high leverage)</span>' : ""}</span><span class="later-mark" title="Revisit later" hidden><span aria-hidden="true">↻</span><span class="sr">(revisit later)</span></span></button>`;
           })
           .join("");
         const pick = items.some((m) => m.high_leverage && m.layer === l.id && m.strategy === s.id);
-        html += `<div class="cell lc${pick ? " has-pick" : ""}" style="${colorVars(l.id)}" data-cell="${l.id}|${s.id}">
-            <button type="button" class="cell-open" data-cell="${l.id}|${s.id}">Show everything in ${esc(l.name)} × ${esc(s.name)}</button>
+        html += `<div class="cell lc${pick ? " has-pick" : ""}" style="${colorVars(l.id)}" data-cell="${l.id}/${s.id}">
+            <button type="button" class="cell-open" data-cell="${l.id}/${s.id}">Show everything in ${esc(l.name)} × ${esc(s.name)}<span class="cell-state"></span></button>
             <div class="cell-label">${s.glyph}${esc(s.name)}</div>${chips}
-            <button type="button" class="more" data-cell="${l.id}|${s.id}" hidden></button></div>`;
+            <div class="cell-foot" hidden><button type="button" class="more" data-cell="${l.id}/${s.id}" hidden></button><span class="cell-mark" aria-hidden="true"></span></div></div>`;
       });
     });
     map.innerHTML = html;
-    applyFilters();
   }
 
   function applyFilters() {
     document.querySelectorAll("#map .cell").forEach((cell) => {
-      let visible = 0;
+      let visible = 0, hidden = 0;
       cell.querySelectorAll(".chip").forEach((chip) => {
         const ok = matches(measures[chip.dataset.open]);
-        chip.classList.toggle("hidden", !ok || visible >= MAX_CHIPS);
-        if (ok) visible++;
+        const later = state.later.has(chip.dataset.open);
+        const show = ok && (visible < MAX_CHIPS || later); // a marked measure is never behind "+ more"
+        chip.classList.toggle("hidden", !show);
+        chip.querySelector(".later-mark").hidden = !later;
+        if (show) visible++;
+        else if (ok) hidden++;
       });
+      const later = state.later.has(cell.dataset.cell), visited = state.visited.has(cell.dataset.cell);
       cell.classList.toggle("empty", visible === 0);
+      cell.classList.toggle("later", later);
       const more = cell.querySelector(".more");
-      more.hidden = visible <= MAX_CHIPS;
-      more.textContent = `+${visible - MAX_CHIPS} more`;
+      more.hidden = hidden === 0;
+      more.textContent = `+${hidden} more`;
+      const mark = cell.querySelector(".cell-mark");
+      mark.textContent = later ? "↻ Later" : visited ? "✓" : "";
+      mark.title = later ? "Revisit later" : visited ? "Visited" : "";
+      cell.querySelector(".cell-state").textContent = later ? " (revisit later)" : visited ? " (visited)" : "";
+      cell.querySelector(".cell-foot").hidden = more.hidden && !mark.textContent;
     });
     document.querySelectorAll("#pick-cards .card").forEach((card) => {
       card.hidden = !matches(measures[card.dataset.open]);
@@ -163,33 +195,166 @@
     $("#result-count").textContent = `${n} ${n === 1 ? "measure" : "measures"} · ${shown.filter((m) => m.high_leverage).length} high leverage`;
   }
 
+  // ---------- first pass ----------
+
+  // The next cell nobody has been through yet, after this one and then from the top. Filters don't matter.
+  const nextCell = (cell) => {
+    const i = cells.indexOf(cell) + 1;
+    return [...cells.slice(i), ...cells.slice(0, i)].find((c) => c !== cell && !state.visited.has(c));
+  };
+
+  const progress = () => `${state.visited.size} of ${cells.length} cells visited · ${cells.length - state.visited.size} left`;
+
+  const BLOCKED_NOTE = "This browser blocks storage: your marks are lost when you reload or close the page. Export both lists before you do.";
+
+  function renderPass() {
+    const n = state.visited.size;
+    $("#pass-progress").textContent = n ? progress()
+      : `Running a workshop? Go through the ${cells.length} cells one by one and mark what needs more time.`;
+    $("#pass-go").textContent = n ? "Continue first pass" : "Start first pass";
+    $("#pass-go").hidden = n === cells.length;
+    $("#pass-reset").hidden = n === 0;
+    $("#pass-note").textContent = store.blocked ? BLOCKED_NOTE : "";
+  }
+
   // ---------- drawer ----------
 
+  // What the drawer shows: { type: "cell" | "measure" | "shortlist" | "revisit", id, cell }.
+  // A measure opened from a cell keeps that cell, so the group can move on from there.
+  let view = null;
+  let trail = []; // the views that Back returns to
   let lastFocus = null;
 
-  function openDrawer(html) {
-    if (!$("#drawer").hidden) lastFocus = lastFocus || document.activeElement;
-    else lastFocus = document.activeElement;
-    $("#drawer-body").innerHTML = html;
+  const cellOf = (v) => (v.type === "cell" ? v.id : v.cell);
+  const hashOf = (v) => (v.type === "measure" ? `#m=${encodeURIComponent(v.id)}` : v.type === "cell" ? `#cell=${v.id}` : `#${v.type}`);
+
+  const viewFromHash = (h) => {
+    if (h.startsWith("#m=") && measures[h.slice(3)]) return { type: "measure", id: h.slice(3) };
+    if (h.startsWith("#cell=") && cells.includes(h.slice(6))) return { type: "cell", id: h.slice(6) };
+    if (h === "#shortlist" || h === "#revisit") return { type: h.slice(1) };
+    return null;
+  };
+
+  const viewHtml = (v) =>
+    v.type === "measure" ? measureHtml(measures[v.id]) : v.type === "cell" ? cellHtml(v.id) : v.type === "revisit" ? revisitHtml() : shortlistHtml();
+
+  function show(next) {
+    if (!view) lastFocus = document.activeElement;
+    view = next;
+    $("#drawer-body").innerHTML = viewHtml(view);
+    renderBar();
     $("#drawer").hidden = false;
     $("#scrim").hidden = false;
     document.body.style.overflow = "hidden";
     $("#drawer").scrollTop = 0;
-    $("#close").focus();
+    keepFocus();
+    history.replaceState(null, "", hashOf(view));
+  }
+
+  // Open a view on top of the current one, if there is one.
+  function open(next) {
+    if (view) trail.push(view);
+    show(next);
+  }
+
+  // After a mark changed: same view, same place.
+  function refresh() {
+    const top = $("#drawer").scrollTop;
+    const d = document.activeElement.dataset;
+    const key = d.toggle ? "toggle" : d.later ? "later" : "";
+    const again = key && `#drawer-body [data-${key}="${d[key]}"]`;
+    $("#drawer-body").innerHTML = viewHtml(view);
+    renderBar();
+    $("#drawer").scrollTop = top;
+    if (again && $(again)) $(again).focus({ preventScroll: true });
+    else keepFocus();
+  }
+
+  // Keep the focus where it is, for example on Next cell. If that element is gone, go to Close.
+  function keepFocus() {
+    const el = document.activeElement;
+    if (!$("#drawer").contains(el) || !el.offsetParent) $("#close").focus({ preventScroll: true });
   }
 
   function closeDrawer() {
+    view = null;
+    trail = [];
     $("#drawer").hidden = true;
     $("#scrim").hidden = true;
     document.body.style.overflow = "";
-    if (/^#(m=|cell=|shortlist)/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
+    if (/^#(m=|cell=|shortlist|revisit)/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
     lastFocus = null;
+  }
+
+  function renderBar() {
+    const cell = cellOf(view);
+    $("#pass-bar").hidden = !cell && !trail.length;
+    $("#back").hidden = !trail.length;
+    $("#later-cell").hidden = view.type !== "cell";
+    $("#next").hidden = !cell;
+    $("#pass-status").innerHTML = cell
+      ? `<span class="sr">${esc(cellName(cell))}. </span>Cell ${cells.indexOf(cell) + 1} of ${cells.length} · ${cells.length - state.visited.size} left`
+      : esc(progress());
+    if (!cell) return;
+    const on = state.later.has(cell);
+    $("#later-cell").classList.toggle("on", on);
+    $("#later-cell").innerHTML = `${on ? "✓ Marked for later" : "↻ Revisit later"} <kbd aria-hidden="true">R</kbd>`;
+    $("#next").innerHTML = `${nextCell(cell) ? "Next cell" : "Finish"} <span aria-hidden="true">→</span>`;
+  }
+
+  // Tick this cell and go on. After the last one, show what was marked Revisit later.
+  function moveOn() {
+    const cell = cellOf(view);
+    const next = nextCell(cell);
+    trail.push({ ...view, ticked: !state.visited.has(cell) });
+    state.visited.add(cell);
+    saveMarks();
+    show(next ? { type: "cell", id: next } : { type: "revisit" });
+  }
+
+  // Back undoes the tick that moving on added.
+  function goBack() {
+    const { ticked, ...last } = trail.pop();
+    if (ticked) { state.visited.delete(cellOf(last)); saveMarks(); }
+    show(last);
+  }
+
+  // A measure is on one of the two lists, never on both.
+  function toggleShortlist(id) {
+    if (!state.shortlist.delete(id)) { state.shortlist.add(id); state.later.delete(id); }
+    saveMarks();
+    refresh();
+  }
+
+  function toggleLater(id) {
+    const on = !state.later.delete(id);
+    if (on) { state.later.add(id); state.shortlist.delete(id); }
+    if (view.type === "cell" && view.id === id) {
+      // Marking a cell counts as having been through it. Undoing the mark right away undoes that too.
+      if (on && !state.visited.has(id)) { state.visited.add(id); view.tickedByMark = true; }
+      else if (!on && view.tickedByMark) { state.visited.delete(id); view.tickedByMark = false; }
+    }
+    saveMarks();
+    refresh();
   }
 
   function shortlistButton(id) {
     const on = state.shortlist.has(id);
     return `<button type="button" class="btn${on ? " on" : ""}" data-toggle="${esc(id)}">${on ? "✓ On your shortlist" : "+ Add to shortlist"}</button>`;
+  }
+
+  function laterButton(id) {
+    const on = state.later.has(id);
+    return `<button type="button" class="btn${on ? " on" : ""}" data-later="${esc(id)}">${on ? "✓ Marked for later" : "↻ Revisit later"} <kbd aria-hidden="true">R</kbd></button>`;
+  }
+
+  // The same two actions, short, for the measures listed in a cell.
+  function quickButtons(m) {
+    const short = state.shortlist.has(m.id), later = state.later.has(m.id);
+    const title = `<span class="sr">: ${esc(m.title)}</span>`;
+    return `<button type="button" class="btn${short ? " on" : ""}" data-toggle="${esc(m.id)}">${short ? "✓ On shortlist" : "+ Shortlist"}${title}</button>
+      <button type="button" class="btn${later ? " on" : ""}" data-later="${esc(m.id)}">${later ? "✓ For later" : "↻ Later"}${title}</button>`;
   }
 
   function measureHtml(m) {
@@ -201,7 +366,7 @@
         <h2 id="drawer-title">${esc(m.title)}</h2>
         <p class="lead">An idea from the reference matrix: ${esc(l.name)} asks “${esc(l.question)}”, ${esc(strategies[m.strategy].name)} asks “${esc(strategies[m.strategy].prompt)}”</p>
         <p>The layer page explains the idea, its boundaries and how to verify it. A detailed measure card for this cell is still to be written.</p>
-        <div class="actions">${shortlistButton(m.id)}${link}</div></div>`;
+        <div class="actions">${shortlistButton(m.id)}${laterButton(m.id)}${link}</div></div>`;
     }
     const list = (arr) => (arr && arr.length ? `<ul>${arr.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "<p>—</p>");
     const badge = m.high_leverage
@@ -239,28 +404,24 @@
         <div class="fact wide"><span class="meta-label">What can break</span>${esc(m.side_effects || "—")}</div>
       </div>
       ${c}${also}
-      <div class="actions">${shortlistButton(m.id)}${link}<a class="btn" href="${esc(feedback)}" target="_blank" rel="noopener">Suggest a change ↗</a></div></div>`;
+      <div class="actions">${shortlistButton(m.id)}${laterButton(m.id)}${link}<a class="btn" href="${esc(feedback)}" target="_blank" rel="noopener">Suggest a change ↗</a></div></div>`;
   }
 
-  function openMeasure(id, push = true) {
-    const m = measures[id];
-    if (!m) return;
-    openDrawer(measureHtml(m));
-    if (push) history.replaceState(null, "", `#m=${encodeURIComponent(id)}`);
-  }
-
-  function openCell(layerId, strategyId) {
+  function cellHtml(cell) {
+    const [layerId, strategyId] = cell.split("/");
     const l = layers[layerId], s = strategies[strategyId];
     const away = (m) => (m.layer === layerId && m.strategy === strategyId ? 0 : 1);
     const items = D.measures.filter((m) => cellsOf(m).some(([a, b]) => a === layerId && b === strategyId))
       .sort((a, b) => rank(a) - rank(b) || away(a) - away(b));
-    openDrawer(`<div class="lc" style="${colorVars(layerId)}">
+    return `<div class="lc" style="${colorVars(layerId)}">
       <span class="where lc" style="${colorVars(layerId)}"><span class="lay">${esc(l.name)}</span><span>×</span>${s.glyph}<span>${esc(s.name)}</span></span>
       <h2 id="drawer-title">${esc(l.question)}<br><span style="color:var(--muted)">${esc(s.prompt)}</span></h2>
-      ${items.map((m) => `<button type="button" class="list-item lc${m.high_leverage ? " pick" : ""}${matches(m) ? "" : " filtered"}" style="${colorVars(layerId)}" data-open="${esc(m.id)}">
-          <div class="t">${m.high_leverage ? '<span class="s">★</span>' : ""}${esc(m.title)}</div>
-          <p>${esc(m.idea ? "Idea from the reference matrix." : m.summary)}</p></button>`).join("")}
-      <p class="empty-note">Missing a measure here? Suggest one on GitHub.</p></div>`);
+      ${items.map((m) => `<div class="list-item lc${m.high_leverage ? " pick" : ""}${matches(m) ? "" : " filtered"}" style="${colorVars(layerId)}">
+          <button type="button" class="open" data-open="${esc(m.id)}">
+            <span class="t">${m.high_leverage ? '<span class="s">★</span>' : ""}${esc(m.title)}</span>
+            <span class="about">${esc(m.idea ? "Idea from the reference matrix." : m.summary)}</span></button>
+          <div class="quick">${quickButtons(m)}</div></div>`).join("")}
+      <p class="empty-note">Missing a measure here? Suggest one on GitHub.</p></div>`;
   }
 
   function sortedShortlist() {
@@ -271,45 +432,107 @@
       layers[a.layer].order - layers[b.layer].order);
   }
 
-  function openShortlist() {
+  // Cells and measures in map order, a cell before its measures.
+  function sortedLater() {
+    const cellFor = (id) => (measures[id] ? `${measures[id].layer}/${measures[id].strategy}` : id);
+    return [...state.later].sort((a, b) =>
+      cells.indexOf(cellFor(a)) - cells.indexOf(cellFor(b)) || (measures[a] ? 1 : 0) - (measures[b] ? 1 : 0));
+  }
+
+  // Both lists side by side, each with its own export.
+  function listHead(type) {
+    const tab = (t, name, n) =>
+      `<button type="button" class="btn${t === type ? " on" : ""}" data-list="${t}"${t === type ? ' aria-current="true"' : ""}>${name} ${n}</button>`;
+    return `<div class="list-tabs">${tab("shortlist", "Shortlist", state.shortlist.size)}${tab("revisit", "Revisit later", state.later.size)}</div>`;
+  }
+
+  function listFoot(text) {
+    return `<p class="empty-note" style="margin-top:14px">${text} ${store.blocked ? "" : "Stored only in this browser. "}The list shows where your environment is still open, so treat the file as confidential.</p>
+      ${store.blocked ? `<p class="warn">${BLOCKED_NOTE}</p>` : ""}`;
+  }
+
+  function shortlistHtml() {
     const items = sortedShortlist();
     const groups = {};
     items.forEach((m) => (groups[m.owner || "Owner not set yet"] ||= []).push(m));
     const body = items.length
       ? Object.entries(groups).map(([owner, ms]) => `<div class="group"><h3>${esc(owner)}</h3>${ms.map((m) => `
           <div class="sl-item lc" style="${colorVars(m.layer)}">
-            <div><div class="t" data-open="${esc(m.id)}">${m.high_leverage ? '<span class="s">★ </span>' : ""}${esc(m.title)}</div>
+            <div><button type="button" class="t" data-open="${esc(m.id)}">${m.high_leverage ? '<span class="s">★ </span>' : ""}${esc(m.title)}</button>
             <div class="sub">${esc(layers[m.layer].name)} × ${esc(strategies[m.strategy].name)}${m.effort ? ` · effort ${esc(m.effort)}` : ""}${m.time_to_effect ? ` · ${esc(m.time_to_effect)}` : ""}</div></div>
             <button type="button" class="rm" data-toggle="${esc(m.id)}" aria-label="Remove ${esc(m.title)}">×</button></div>`).join("")}</div>`).join("")
-      : `<p class="empty-note">Nothing here yet. Open a measure on the map and add it.</p>`;
-    openDrawer(`<span class="eyebrow">Your shortlist</span>
-      <h2 id="drawer-title">From the map to next steps</h2>
+      : `<p class="empty-note">Nothing here yet. Open a cell or a measure on the map and add it.</p>`;
+    return `${listHead("shortlist")}
+      <h2 id="drawer-title">Decided: hand these over now</h2>
       <p>Grouped by the team that usually does the work. High-leverage measures come first, then the ones that take effect soonest. Reorder them in your workshop once you have estimated effect and effort in your environment.</p>
       ${body}
       <div class="actions">
         <button type="button" class="btn" id="export" ${items.length ? "" : "disabled"}>Export CSV for the workshop template</button>
-        <button type="button" class="btn" id="clear" ${items.length ? "" : "disabled"}>Clear</button>
+        <button type="button" class="btn" data-clear="shortlist" ${items.length ? "" : "disabled"}>Clear</button>
       </div>
-      <p class="empty-note" style="margin-top:14px">Stored only in this browser. The CSV has the columns of the Tasks sheet in the <a href="#template">workshop template</a>: paste its rows starting at column B.</p>`);
-    history.replaceState(null, "", "#shortlist");
+      ${listFoot('The CSV has the columns of the Tasks sheet in the <a href="#template">workshop template</a>: paste its rows starting at column B.')}`;
   }
 
-  function exportCsv() {
+  function revisitHtml() {
+    const ids = sortedLater();
+    const item = (id) => {
+      const m = measures[id];
+      const layer = m ? m.layer : id.split("/")[0];
+      const title = m ? m.title : cellName(id);
+      const sub = m ? `Measure · ${cellName(`${m.layer}/${m.strategy}`)}` : "Whole cell";
+      return `<div class="sl-item lc" style="${colorVars(layer)}">
+          <div><button type="button" class="t" ${m ? "data-open" : "data-cell"}="${esc(id)}">${m && m.high_leverage ? '<span class="s">★ </span>' : ""}${esc(title)}</button>
+          <div class="sub">${esc(sub)}</div></div>
+          <div class="sl-actions">${m ? `<button type="button" class="btn" data-toggle="${esc(id)}">+ Shortlist<span class="sr">: ${esc(title)}</span></button>` : ""}
+          <button type="button" class="rm" data-later="${esc(id)}" aria-label="Remove ${esc(title)}">×</button></div></div>`;
+    };
+    const left = cells.length - state.visited.size;
+    return `${listHead("revisit")}
+      <h2 id="drawer-title">Topics to come back to</h2>
+      ${left ? "" : `<p class="lead">You've been through all ${cells.length} cells.</p>`}
+      <p>Cells and measures that need more time. Come back to them once the important things are decided, later in the workshop or in another session. Move a measure to the shortlist when you've decided on it, and remove what's settled.</p>
+      ${ids.length ? `<div class="group">${ids.map(item).join("")}</div>`
+        : `<p class="empty-note">Nothing here yet. Open a cell or a measure on the map and choose Revisit later.</p>`}
+      <div class="actions">
+        <button type="button" class="btn" id="export-later" ${ids.length ? "" : "disabled"}>Export list (CSV)</button>
+        <button type="button" class="btn" data-clear="later" ${ids.length ? "" : "disabled"}>Clear</button>
+      </div>
+      ${listFoot("The CSV has one row per topic, with the team that usually does the work, a column for notes and a link back to the map.")}`;
+  }
+
+  function downloadCsv(name, rows) {
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = rows.map((r) => r.map(q).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  const pageUrl = () => location.href.split("#")[0];
+
+  function exportShortlist() {
     // Same columns as the Tasks sheet of the workshop template (B to M), plus a link back to the map.
     const head = ["Task", "Layer", "Strategy", "Based on LASR measure", "LASR ★", "Our priority", "Responsible", "Team",
       "Target date", "Status", "How we check it (before and after)", "Comment", "Link"];
-    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const here = location.href.split("#")[0];
     const rows = sortedShortlist().map((m) => [
       m.title, layers[m.layer].name, strategies[m.strategy].name, m.title, m.high_leverage ? "★" : "", "", "",
-      m.owner || "", "", "Proposed", (m.verify || [])[0] || "", "", `${here}#m=${m.id}`,
+      m.owner || "", "", "Proposed", (m.verify || [])[0] || "", "", `${pageUrl()}#m=${m.id}`,
     ]);
-    const csv = [head, ...rows].map((r) => r.map(q).join(",")).join("\r\n");
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
-    a.download = "lasr-shortlist.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadCsv("lasr-shortlist.csv", [head, ...rows]);
+  }
+
+  function exportLater() {
+    const head = ["Topic", "Type", "Layer", "Strategy", "What it's about", "Team", "Notes", "Link"];
+    const rows = sortedLater().map((id) => {
+      const m = measures[id];
+      const [layer, strategy] = m ? [m.layer, m.strategy] : id.split("/");
+      return [m ? m.title : cellName(id), m ? "Measure" : "Whole cell", layers[layer].name, strategies[strategy].name,
+        m ? m.summary || "" : `${layers[layer].question} ${strategies[strategy].prompt}`, m ? m.owner || "" : "", "",
+        pageUrl() + hashOf({ type: m ? "measure" : "cell", id })];
+    });
+    downloadCsv("lasr-revisit-later.csv", [head, ...rows]);
   }
 
   // ---------- theme ----------
@@ -326,7 +549,18 @@
     $("#scenario").addEventListener("change", (e) => { state.scenario = e.target.value; applyFilters(); });
     $("#only-hl").addEventListener("change", (e) => { state.onlyHL = e.target.checked; applyFilters(); });
     $("#search").addEventListener("input", (e) => { state.query = e.target.value.trim().toLowerCase(); applyFilters(); });
-    $("#open-shortlist").addEventListener("click", openShortlist);
+    $("#open-shortlist").addEventListener("click", () => open({ type: "shortlist" }));
+    $("#open-later").addEventListener("click", () => open({ type: "revisit" }));
+    $("#back").addEventListener("click", goBack);
+    $("#next").addEventListener("click", moveOn);
+    $("#later-cell").addEventListener("click", () => toggleLater(view.id));
+    $("#pass-go").addEventListener("click", () => open({ type: "cell", id: cells.find((c) => !state.visited.has(c)) }));
+    $("#pass-reset").addEventListener("click", () => {
+      if (!confirm("Remove the ticks from all visited cells? Your shortlist and the Revisit later list stay.")) return;
+      state.visited.clear();
+      saveMarks();
+      $("#pass-go").focus();
+    });
     $("#close").addEventListener("click", closeDrawer);
     $("#scrim").addEventListener("click", closeDrawer);
     $("#theme").addEventListener("click", () => {
@@ -337,32 +571,41 @@
     });
 
     document.addEventListener("click", (e) => {
-      const toggle = e.target.closest("[data-toggle]");
-      if (toggle) {
-        const id = toggle.dataset.toggle;
-        state.shortlist.has(id) ? state.shortlist.delete(id) : state.shortlist.add(id);
-        saveShortlist();
-        if (location.hash === "#shortlist") openShortlist();
-        else openMeasure(id, false);
-        return;
-      }
-      if (e.target.closest("#export")) return exportCsv();
-      if (e.target.closest("#clear")) { state.shortlist.clear(); saveShortlist(); return openShortlist(); }
-      const open = e.target.closest("[data-open]");
-      if (open) { e.stopPropagation(); return openMeasure(open.dataset.open); }
-      const cell = e.target.closest("[data-cell]");
-      if (cell) { const [a, b] = cell.dataset.cell.split("|"); openCell(a, b); }
+      const el = e.target.closest("[data-toggle], [data-later], [data-list], [data-clear], [data-open], [data-cell], #export, #export-later");
+      if (!el) return;
+      const d = el.dataset;
+      if (el.id === "export") exportShortlist();
+      else if (el.id === "export-later") exportLater();
+      else if (d.toggle) toggleShortlist(d.toggle);
+      else if (d.later) toggleLater(d.later);
+      else if (d.list) show({ type: d.list });
+      else if (d.clear) {
+        if (!confirm("Remove everything from this list?")) return;
+        state[d.clear].clear();
+        saveMarks();
+        refresh();
+      } else if (d.open) {
+        // From the map, Back leads to the measure's cell. From a cell, the measure belongs to that cell.
+        const cell = view ? cellOf(view) : el.closest("#map [data-cell]")?.dataset.cell;
+        if (!view && cell) trail = [{ type: "cell", id: cell }];
+        open({ type: "measure", id: d.open, cell });
+      } else if (d.cell) open({ type: "cell", id: d.cell });
     });
 
+    // In the drawer: → next cell, ← back, R revisit later. Holding a key down does nothing more.
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer();
+      if (!view || e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.key === "Escape") closeDrawer();
+      else if (e.key === "ArrowRight" && cellOf(view)) { e.preventDefault(); moveOn(); }
+      else if (e.key === "ArrowLeft" && trail.length) { e.preventDefault(); goBack(); }
+      else if (e.key.toLowerCase() === "r" && view.id) toggleLater(view.id);
     });
 
     const route = () => {
       const h = decodeURIComponent(location.hash);
-      if (h.startsWith("#m=")) openMeasure(h.slice(3), false);
-      else if (h === "#shortlist") openShortlist();
-      else if (!$("#drawer").hidden) {
+      const next = viewFromHash(h);
+      if (next) { trail = []; show(next); }
+      else if (view) {
         // A link inside the drawer to a section of the page: close the drawer, then go there.
         lastFocus = null;
         closeDrawer();
@@ -376,7 +619,7 @@
 
   renderStatic();
   renderMap();
-  saveShortlist();
+  saveMarks();
   setThemeLabel();
   bind();
 })();

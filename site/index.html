@@ -50,7 +50,8 @@
       <a href="https://www.figma.com/deck/w2ZaH8APvreCnK2hjZc40K" target="_blank" rel="noopener" title="View the LASR slides in Figma (opens in a new tab)">Slides</a>
       <a id="repo-link" href="#">GitHub</a>
       <button type="button" class="ghost" id="theme" aria-label="Switch between dark and light"></button>
-      <button type="button" class="primary" id="open-shortlist">Shortlist <span id="count">0</span></button>
+      <button type="button" class="ghost" id="open-later">Revisit later <span class="count" id="later-count">0</span></button>
+      <button type="button" class="primary" id="open-shortlist">Shortlist <span class="count" id="count">0</span></button>
     </nav>
   </header>
 
@@ -86,6 +87,17 @@
       </div>
     </section>
 
+    <section class="pass" aria-label="First pass through the map">
+      <p id="pass-progress"></p>
+      <button type="button" class="btn" id="pass-go"></button>
+      <button type="button" class="link" id="pass-reset" hidden>Start over</button>
+      <p class="warn" id="pass-note"></p>
+      <div class="legend" aria-hidden="true">
+        <span>✓ Visited</span>
+        <span>↻ Revisit later</span>
+      </div>
+    </section>
+
     <section id="map" class="map" aria-label="LASR map: nine layers by six strategies"></section>
 
     <section id="picks" class="section">
@@ -109,6 +121,13 @@
         <li><b>Estimate in your environment.</b> For each candidate: which routes does it remove from that starting point, what does it cost, and how soon does it take effect?</li>
         <li><b>Hand it to the owners.</b> The shortlist groups measures by the team that usually does the work. Export it and paste it into the Tasks sheet of the workshop template.</li>
       </ol>
+      <div class="passes">
+        <h3>Important things first: go through the map in two passes</h3>
+        <div>
+          <p><b>First pass: clear shots.</b> Open the first cell with Start first pass and go on with Next cell. Put what's clearly worth doing on the shortlist. Avoid long discussions: if nothing is obvious, move on, or mark the cell or the measure Revisit later. Then hand over the shortlist, so colleagues can get started.</p>
+          <p><b>Second pass: what you marked.</b> Go through the Revisit later list and take the time each topic needs, later in the same workshop or in another session. You can export it separately from the shortlist.</p>
+        </div>
+      </div>
       <div class="download" id="template">
         <div class="download-text">
           <div class="eyebrow">For the workshop</div>
@@ -140,6 +159,14 @@
   <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
     <button type="button" class="close" id="close" aria-label="Close">×</button>
     <div id="drawer-body"></div>
+    <div class="pass-bar" id="pass-bar" hidden>
+      <p id="pass-status" aria-live="polite"></p>
+      <div class="pass-buttons">
+        <button type="button" class="btn" id="back" aria-keyshortcuts="ArrowLeft"><span aria-hidden="true">←</span> Back</button>
+        <button type="button" class="btn" id="later-cell" aria-keyshortcuts="R"></button>
+        <button type="button" class="primary" id="next" aria-keyshortcuts="ArrowRight"></button>
+      </div>
+    </div>
   </aside>
 
   <script src="data.js"></script>
