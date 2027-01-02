@@ -545,3 +545,34 @@ owner = "Network team"
 leverage = []
 starting_points = ["supplier-account"]
 scenarios = ["supply chain", "initial access", "ransomware"]
+
+[[measure]]
+id = "service-opening-hours"
+title = "Take services offline at night, on weekends or over holidays"
+layer = "network"
+strategy = "limit-time"
+also = [["application", "limit-time"]]
+summary = "Take a service offline at times when nobody needs it or when you can't keep it secure, for example because nobody is there to patch it. If it can't close completely, limit it to the functions that can't wait. A schedule closes and reopens it. Closing also ends sessions and shuts the direct paths to the origin server."
+removes = "Everything the service offers an attacker while it is closed: the sign-in page, the functions behind it and its flaws, including those nobody has found yet. Stolen accounts don't work there during that time either."
+remains = "The service during its opening hours, with the same flaws. Flaws published while it was closed are still there when it reopens, so patch it first. An attacker who got in before it closed may still be inside."
+routes_around = [
+  "Direct paths to the origin server by IP address, old hostname or alternative port, when only the CDN, the proxy or the DNS record is closed",
+  "Sessions and tokens issued before closing, which keep working on interfaces that stay open and again after reopening",
+  "APIs for mobile apps and partners that aren't on the schedule",
+  "Restarts, updates or failovers that bring the service back while it should be closed",
+  "Closing by hand, which someone forgets, and exceptions that nobody takes back",
+]
+verify = [
+  "While the service is closed, try to reach it from the internet through every hostname, API and IP address, including the origin server directly. At most a page that says it is closed should answer.",
+  "Sign in before closing and keep the session and an API token. Both should be refused while the service is closed, and the session after it reopens as well.",
+  "Count the hours per week in which the service can be reached, before and after.",
+]
+effort = "medium"
+time_to_effect = "weeks"
+side_effects = "Customers can't use the service while it is closed, and systems that depend on it fail or queue their work. Announce the hours, and check whether contracts or laws require the service to be available. Reopen it when someone is there to fix problems."
+owner = "Application owners"
+leverage = []
+starting_points = ["anonymous-internet-user", "compromised-employee-account"]
+scenarios = ["initial access", "data theft"]
+link = "layers/network/README.md#limit-time"
+case = { text = "In December 2026, the Dutch NWB Bank limited payments to working days and said it had not suffered a security incident. On December 24, the Swiss National Cyber Security Centre advised companies and operators of critical infrastructure to temporarily disconnect internet-facing systems that aren't absolutely essential, or shut them down, during the holiday season.", source = "The Record, December 2026, and Swiss National Cyber Security Centre, Increased cyber threat posed by AI agents, December 2026", url = "https://therecord.media/european-banks-shut-online-services-amid-ai-fears", confirm = false }
