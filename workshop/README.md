@@ -25,6 +25,15 @@ Agree on three things and write them at the top of the sheet:
 5. **Compare and choose.** Compare effect, effort, time to effect and new dependencies. Pick a few priorities.
 6. **Commit and check.** Name an owner and a target state that can be checked. After the change, test again from the original starting point.
 
+## Two passes through the map
+
+Decide the important things first and come back to the rest.
+
+- **First pass: clear shots.** Go through all cells quickly. When a change is clearly worth doing, write it down. Avoid long discussions. If nothing is obvious, move on, and mark the cell or the measure for later if it needs more time. Then send the results to the colleagues who do the work, so they can get started.
+- **Second pass: what you marked.** Go through the marked topics and take the time each one needs. That can be later in the same workshop or in another session.
+
+The [interactive map](https://labs.nextron-systems.com/LASR/) supports this. **Start first pass** opens the first cell and **Next cell** moves on. Measures you've decided on go on the **Shortlist**, and topics that need more time go on the **Revisit later** list. You can export each list separately. The marks are stored only in the browser you use, so use the same browser for the second pass or export both lists. The files show where your environment is still open, so treat them as confidential.
+
 ## Ground rules
 
 - **The layers are a map, not a sequence.** An attacker doesn't have to pass through them in order. A layer's height says nothing about its priority.
