@@ -548,13 +548,13 @@ scenarios = ["supply chain", "initial access", "ransomware"]
 
 [[measure]]
 id = "service-opening-hours"
-title = "Take services offline at night, on weekends or over holidays"
+title = "Last resort: take a service offline at certain times"
 layer = "network"
 strategy = "limit-time"
 also = [["application", "limit-time"]]
-summary = "Take a service offline at times when nobody needs it or when you can't keep it secure, for example because nobody is there to patch it. If it can't close completely, limit it to the functions that can't wait. A schedule closes and reopens it. Closing also ends sessions and shuts the direct paths to the origin server."
+summary = "A last resort for a service that people rely on, for when you can't reduce its attack surface in any other way, or not in time. First remove unused internet exposure and unused features, allow only the sources that need the service, and put an identity-aware proxy in front of it. If that isn't enough, close the service, or the functions that can wait, at times when you can't keep it secure. A schedule closes and reopens it, ends sessions and shuts the direct paths to the origin server."
 removes = "Everything the service offers an attacker while it is closed: the sign-in page, the functions behind it and its flaws, including those nobody has found yet. Stolen accounts don't work there during that time either."
-remains = "The service during its opening hours, with the same flaws. Flaws published while it was closed are still there when it reopens, so patch it first. An attacker who got in before it closed may still be inside."
+remains = "The whole service with its flaws as soon as it reopens, including flaws published while it was closed. Use the closed time to patch it and to reduce its attack surface. An attacker who got in before it closed may still be inside."
 routes_around = [
   "Direct paths to the origin server by IP address, old hostname or alternative port, when only the CDN, the proxy or the DNS record is closed",
   "Sessions and tokens issued before closing, which keep working on interfaces that stay open and again after reopening",
@@ -568,11 +568,11 @@ verify = [
   "Count the hours per week in which the service can be reached, before and after.",
 ]
 effort = "medium"
-time_to_effect = "weeks"
-side_effects = "Customers can't use the service while it is closed, and systems that depend on it fail or queue their work. Announce the hours, and check whether contracts or laws require the service to be available. Reopen it when someone is there to fix problems."
+time_to_effect = "days"
+side_effects = "People who rely on the service can't use it, and they can't easily tell why it is closed at certain hours or on certain days. Systems that depend on it fail or queue their work. Announce the hours and the reason, and check whether contracts or laws require the service to be available. Reopen it when someone is there to fix problems."
 owner = "Application owners"
 leverage = []
 starting_points = ["anonymous-internet-user", "compromised-employee-account"]
 scenarios = ["initial access", "data theft"]
 link = "layers/network/README.md#limit-time"
-case = { text = "In December 2026, the Dutch NWB Bank limited payments to working days and said it had not suffered a security incident. On December 24, the Swiss National Cyber Security Centre advised companies and operators of critical infrastructure to temporarily disconnect internet-facing systems that aren't absolutely essential, or shut them down, during the holiday season.", source = "The Record, December 2026, and Swiss National Cyber Security Centre, Increased cyber threat posed by AI agents, December 2026", url = "https://therecord.media/european-banks-shut-online-services-amid-ai-fears", confirm = false }
+case = { text = "The Italian banking IT provider CSE was attacked over Christmas 2026. It then announced that it would shut down its internet services from December 31 to January 4 for extraordinary maintenance. On December 24, the Swiss National Cyber Security Centre had advised companies and operators of critical infrastructure to temporarily disconnect internet-facing systems that aren't absolutely essential, or shut them down, during the holiday season. For essential systems, it advised restricting access by country or IP address.", source = "Reuters, December 2026, and Swiss National Cyber Security Centre, Increased cyber threat posed by AI agents, December 2026", url = "https://finance.yahoo.com/technology/ai/articles/italian-banking-provider-cse-suspend-082443169.html", confirm = false }
